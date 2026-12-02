@@ -7,3 +7,5 @@ node_modules/
 app/
 *.keystore
 *.jks
+
+public-download/dist/
