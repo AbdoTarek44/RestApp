@@ -1,3 +1,7 @@
+# Public download page — 2 December 2026
+
+The public origin now serves the branded Maalish download page. The download is the same signed V12 APK, streamed from immutable Cloudflare KV chunks with resume support and a public SHA-256. It continues to use the active OpenAI backend without an Android rebuild. `/admin`, privacy, account deletion and all app API routes remain in place. 31 Worker tests and live full-file/range/hash checks pass. The original pre-publication/store-signing limitations below still apply; this is direct APK distribution, not a Play Store release.
+
 # Reply-provider update — 2 December 2026
 
 The existing V12 APK can keep running unchanged. Its Cloudflare `/chat` contract now uses OpenAI Responses API with `gpt-6.1-terra`, strict schema and `store:false`. Auth, private transcripts, summaries, memory, aggregate classifications and notifications remain unchanged. The full public privacy policy names OpenAI for reply processing; no new provider branding is added to the mobile short notice. See [Worker setup and validation](cloudflare-worker/README.md). 25 Worker tests pass; synthetic OpenAI Arabic/continuation/safety requests pass. Deployment and final live Firebase smoke verification are recorded separately in the task state.

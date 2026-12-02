@@ -15,3 +15,7 @@ simple = { limit = 15, period = 60 }
 
 [triggers]
 crons = ["0 * * * *"]
+
+[[kv_namespaces]]
+binding = "MAALISH_DOWNLOADS"
+id = "85be11cec0014f71afa6ab8965aa90e2"

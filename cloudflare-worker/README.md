@@ -21,3 +21,14 @@ Run `node --test cloudflare-worker/test/*.test.js` from the repo root. The 25 te
 Rotate any API key pasted into a conversation. Update the `OPENAI_API_KEY` Worker secret before revoking the old active key to avoid downtime. Keep the secret server-side; use secret-preserving deployments. Public policy must identify OpenAI as the response processor. Existing unused Gemini credentials may be retained only for an explicit rollback; no request is routed there by this code. Confirm `/health` reports `provider:openai`, then use a synthetic Firebase identity to verify `/chat`. Remove the temporary identity and generated records after verification.
 
 Official references: https://developers.openai.com/api/docs/guides/structured-outputs and https://developers.openai.com/api/docs/models/gpt-6.1-terra .
+
+
+## Public download page
+
+The existing Worker origin `/` serves the public Arabic Maalish landing page; `/admin` stays protected. Page source is in `landing/`; regenerate its embedded module with `python scripts/build_landing_assets.py`. No third-party scripts, tracking, external fonts or auth are required for the public page.
+
+`/download/android` redirects to the versioned APK route. The signed V12 APK (0.12.0+13, 57,040,126 bytes) is the previously verified artifact, compatible with the active OpenAI server, not a newly rebuilt Android package. `/api/release` exposes public version/size/hash metadata and `/download/sha256` exposes the file fingerprint.
+
+The `MAALISH_DOWNLOADS` Workers KV binding stores four immutable APK chunks (each at most 16MiB). The Worker streams selected chunks with a bounded buffer, validates chunk lengths and supports HEAD, ETags and single byte ranges for resumable downloads. Only the compiled manifest's known keys can be read; there is no public upload or arbitrary key endpoint. The APK is not committed to source or dependent on an expiring Actions artifact. KV storage/read quotas still apply. For a new version, upload every chunk first and verify the complete file before publishing a new immutable manifest/file path; never overwrite a versioned artifact with different bytes.
+
+31 server tests pass, including download reconstruction, byte-range/suffix boundaries, conditional requests, missing/corrupt storage and public/static method handling. Live full-file download matched SHA-256 `66814dc1676c5f09c85a560289165cdf012f2a54d70f5e6afccbbff06a8702f9`; a range across a chunk boundary matched the local file. Desktop visual QA, 390px no-horizontal-overflow DOM check, loaded assets and FAQ interaction passed; no console errors. Mobile viewport screenshot capture was unavailable, so only its DOM/layout width was checked.
