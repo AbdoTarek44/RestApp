@@ -1,6 +1,8 @@
+Current reply provider (2 December 2026): OpenAI Responses API, model `gpt-6.1-terra`, server-only `OPENAI_API_KEY`, strict unchanged mobile JSON contract. See [Worker configuration](cloudflare-worker/README.md). The Gemini references below describe previous deployments and are not the current active reply route.
+
 # Maalish integration
 
-Historical V7/V8 notes below. Current V10 behavior, administration, validation and
+Historical V7/V8 notes below. Current V12 behavior, administration, validation and
 publication limits are documented in [RELEASE.md](RELEASE.md).
 
 Firebase: `maalish-8cd54` (Google and anonymous sign-in enabled).

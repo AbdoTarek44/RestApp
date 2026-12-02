@@ -2,23 +2,25 @@ import {runReminders,handleEngagement,adminEngagement,deleteEngagementData,setUs
 import { verifyFirebaseToken } from './auth.js';
 import { handleAdmin, appSettings, accountAllowed, trackRequest, deleteOwnAccount, requireAdmin } from './operations.js';
 import { adminHtml, adminApp, privacyHtml, deletionHtml } from './admin-assets.js';
-const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const OPENAI_URL = 'https://api.openai.com/v1/responses';
+const DEFAULT_MODEL = 'gpt-6.1-terra';
 
 const REPLY_SCHEMA = {
-  type: 'OBJECT',
+  type: 'object',
+  additionalProperties: false,
   properties: {
-    text: { type: 'STRING' },
-    expression: { type: 'STRING', enum: ['listening','comforting','thinking','laughing','worried','neutral','shocked'] },
-    showIntentChoices: { type: 'BOOLEAN' },
-    safetyMode: { type: 'BOOLEAN' },
-    emotion: { type: 'STRING' },
-    intensity: { type: 'INTEGER' },
-    categories: { type: 'ARRAY', items: { type: 'STRING' } },
-    need: { type: 'STRING', enum: ['listen','comfort','perspective','advice','thinking','humor','clarify','safety'] },
-    stage: { type: 'STRING', enum: ['opening','listening','understanding','reflecting','clarifying','supporting','decision','closing','safety'] },
-    memoryCandidates: { type: 'ARRAY', items: { type: 'STRING' } },
-    sessionTitle: { type: 'STRING' },
-    conversationSummary: { type: 'STRING' }
+    text: { type: 'string' },
+    expression: { type: 'string', enum: ['listening','comforting','thinking','laughing','worried','neutral','shocked'] },
+    showIntentChoices: { type: 'boolean' },
+    safetyMode: { type: 'boolean' },
+    emotion: { type: 'string' },
+    intensity: { type: 'integer' },
+    categories: { type: 'array', items: { type: 'string' } },
+    need: { type: 'string', enum: ['listen','comfort','perspective','advice','thinking','humor','clarify','safety'] },
+    stage: { type: 'string', enum: ['opening','listening','understanding','reflecting','clarifying','supporting','decision','closing','safety'] },
+    memoryCandidates: { type: 'array', items: { type: 'string' } },
+    sessionTitle: { type: 'string' },
+    conversationSummary: { type: 'string' }
   },
   required: ['text','expression','showIntentChoices','safetyMode','emotion','intensity','categories','need','stage','memoryCandidates','sessionTitle','conversationSummary']
 };
@@ -89,42 +91,33 @@ function acuteSafetySignal(text) {
   return patterns.some(p => p.test(value));
 }
 
-async function geminiGenerate(env, contents, systemInstruction, acute, config) {
-  const model = env.MAALISH_MODEL || 'gemini-3.5-flash-lite';
-  const url = `${GEMINI_BASE}/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(url, {
+async function openaiGenerate(env, contents, systemInstruction, acute, config) {
+  const response = await fetch(OPENAI_URL, {
     signal: AbortSignal.timeout(12000),
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-goog-api-key': env.GEMINI_API_KEY
-    },
+    headers: {'content-type':'application/json',authorization:`Bearer ${env.OPENAI_API_KEY}`},
     body: JSON.stringify({
-      system_instruction: {
-        parts: [{
-          text: `${systemInstruction}\nSafety signal from server: acute=${acute}. If acute=true you MUST set safetyMode=true and use need=safety, stage=safety.`
-        }]
-      },
-      contents,
-      generationConfig: {
-        temperature: config.temperature,
-        thinkingConfig: { thinkingLevel: 'minimal' },
-        maxOutputTokens: config.maxOutputTokens,
-        response_mime_type: 'application/json',
-        response_schema: REPLY_SCHEMA
-      }
+      model: env.MAALISH_MODEL || DEFAULT_MODEL,
+      store: false,
+      reasoning: {effort:'none'},
+      temperature: config.temperature,
+      input: [
+        {role:'developer',content:`${systemInstruction}\nSafety signal from server: acute=${acute}. If acute=true you MUST set safetyMode=true and use need=safety, stage=safety.`},
+        ...contents.map(message=>({role:message.role==='model'?'assistant':'user',content:message.parts.map(p=>p.text).join('\n')}))
+      ],
+      max_output_tokens: config.maxOutputTokens,
+      text: {format:{type:'json_schema',name:'maalish_reply',strict:true,schema:REPLY_SCHEMA}}
     })
   });
-
-  const raw = await response.text();
-  let data;
-  try { data = JSON.parse(raw); } catch { data = { raw }; }
-  if (!response.ok) throw new Error(`Gemini ${response.status}: ${raw.slice(0, 500)}`);
-  return data;
+  // Never propagate provider bodies: they can contain input text or credentials.
+  if (!response.ok) {await response.body?.cancel();throw new Error(`OpenAI request failed (${response.status})`);}
+  return response.json();
 }
-
-function geminiText(response) {
-  return response?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+function openaiText(response) {
+  if(response.status!=='completed')throw new Error('Incomplete AI response');
+  const parts=(response.output||[]).filter(v=>v.type==='message').flatMap(v=>v.content||[]);
+  if(parts.some(v=>v.type==='refusal'))throw new Error('AI response refused');
+  return parts.filter(v=>v.type==='output_text').map(v=>v.text).join('');
 }
 
 export default {
@@ -178,9 +171,9 @@ export default {
       return respond({
         ok: true,
         service: 'maalish-ai',
-        provider: 'gemini',
-        model: env.MAALISH_MODEL || 'gemini-3.5-flash-lite',
-        keyConfigured: Boolean(env.GEMINI_API_KEY)
+        provider: 'openai',
+        model: env.MAALISH_MODEL || DEFAULT_MODEL,
+        keyConfigured: Boolean(env.OPENAI_API_KEY)
       });
     }
 
@@ -188,8 +181,8 @@ export default {
       return respond({ error: 'Not found' }, 404);
     }
 
-    if (!env.GEMINI_API_KEY) {
-      return respond({ error: 'GEMINI_API_KEY is not configured.' }, 503);
+    if (!env.OPENAI_API_KEY) {
+      return respond({ error: 'AI service is not configured.' }, 503);
     }
 
     if (!env.FIREBASE_PROJECT_ID || !env.CHAT_RATE_LIMITER) {
@@ -245,20 +238,20 @@ export default {
         : []
     };
 
-    const geminiStarted = performance.now();
+    const aiStarted = performance.now();
     try {
       // The complete short conversation is already in contents. Defer the
       // rolling summary until it is needed, without changing safety metadata.
       const compact=body.compactContext===true&&contents.length<=10&&!profileContext.conversationSummary;
-      const response = await geminiGenerate(
+      const response = await openaiGenerate(
         env,
         contents,
         `${SYSTEM_PROMPT}\nتفضيلات المستخدم: ${JSON.stringify(profileContext)}${compact?'\nللطلب الحالي فقط: المحادثة كاملة قصيرة، لذا conversationSummary يجب أن يكون نصًا فارغًا. memoryCandidates بحد أقصى معلومة واحدة. حافظ على كل حقول الأمان والتصنيف والرد الطبيعي.':''}`,
         acute, compact?{...config,maxOutputTokens:Math.min(config.maxOutputTokens,700)}:config
       );
-      usage = response.usageMetadata || {};
-      marks.gemini = performance.now() - geminiStarted;
-      const parsed = JSON.parse(geminiText(response));
+      usage = {promptTokenCount:response.usage?.input_tokens||0,candidatesTokenCount:response.usage?.output_tokens||0};
+      marks.ai = performance.now() - aiStarted;
+      const parsed = JSON.parse(openaiText(response));
       if (!parsed || typeof parsed.text !== 'string' || !parsed.text.trim()) throw new Error('Invalid AI reply');
       parsed.intensity = Math.max(1, Math.min(10, Number(parsed.intensity || 5)));
       if (!Array.isArray(parsed.categories)) parsed.categories = ['other'];
@@ -274,7 +267,7 @@ export default {
       }
       return respond(parsed);
     } catch (error) {
-      marks.gemini = performance.now() - geminiStarted;
+      marks.ai = performance.now() - aiStarted;
       return respond({ error: 'AI service temporarily unavailable.' }, 502);
     }
   }

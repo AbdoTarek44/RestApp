@@ -1,4 +1,8 @@
-# Maalish V12 pre-publication candidate
+# Reply-provider update — 2 December 2026
+
+The existing V12 APK can keep running unchanged. Its Cloudflare `/chat` contract now uses OpenAI Responses API with `gpt-6.1-terra`, strict schema and `store:false`. Auth, private transcripts, summaries, memory, aggregate classifications and notifications remain unchanged. The full public privacy policy names OpenAI for reply processing; no new provider branding is added to the mobile short notice. See [Worker setup and validation](cloudflare-worker/README.md). 25 Worker tests pass; synthetic OpenAI Arabic/continuation/safety requests pass. Deployment and final live Firebase smoke verification are recorded separately in the task state.
+
+## Maalish V12 pre-publication candidate
 
 Version 0.12.0+13 displays «معلش» with an adaptive smiling-speech-bubble launcher icon, density-specific legacy icons and 1024px artwork. Profile shows the supplied unchanged Increase logo and ownership/copyright. The existing preview package and development signing are retained so this APK updates «معلش تجربة» without removing data; the visible rename is not a production-signing migration.
 

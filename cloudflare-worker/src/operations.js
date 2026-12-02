@@ -98,7 +98,7 @@ export async function trackRequest(env,identity,status,duration,usage={}) {
     outputTokens:(usage.candidatesTokenCount||0)+(usage.thoughtsTokenCount||0)};
   // No message, summary, mood, memory, or category is collected here.
   await Promise.all([
-    increment(env,'operationsDaily/'+day,counts,{day,model:env.MAALISH_MODEL||'gemini-3.5-flash-lite'}),
+    increment(env,'operationsDaily/'+day,counts,{day,model:env.MAALISH_MODEL||'gpt-6.1-terra'}),
     increment(env,`operationsActivity/${day}/users/${identity.sub}`,{requests:1},{uid:identity.sub}),
   ]);
 }
@@ -160,7 +160,7 @@ export async function handleAdmin(request,env,userStatusChanged) {
       return respond({totalUsers:Number(count.recordsCount||0),activeToday:activity.length,
         activeTodayCapped:activity.length===20000,daily:selectedDaily.sort((a,b)=>a.id.localeCompare(b.id)),
         totalConversations,totalMessages,
-        audit:logs.sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30),settings,model:env.MAALISH_MODEL||'gemini-3.5-flash-lite'});
+        audit:logs.sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30),settings,model:env.MAALISH_MODEL||'gpt-6.1-terra'});
     }
     if(request.method==='POST') {
       if(Number(request.headers.get('content-length'))>4096)return respond({error:'طلب كبير'},413);

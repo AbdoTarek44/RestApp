@@ -11,12 +11,12 @@ async function token(overrides = {}) {
   const payload = `${encode({ alg: 'RS256', kid: 'test-key' })}.${encode({ aud: project, iss: `https://securetoken.google.com/${project}`, sub: 'guest-1', iat: now-10, auth_time: now-10, exp: now+3600, ...overrides })}`;
   return `${payload}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(payload))).toString('base64url')}`;
 }
-const env = { FIREBASE_PROJECT_ID: project, GEMINI_API_KEY: 'test-secret', CHAT_RATE_LIMITER: { limit: async () => ({ success: true }) } };
-const reply = { text: 'أنا سامعك', expression: 'listening', categories: [], memoryCandidates: [], intensity: 5 };
+const env = { FIREBASE_PROJECT_ID: project, OPENAI_API_KEY: 'test-secret', CHAT_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+const reply = { text: 'أنا سامعك', expression: 'listening', categories: [], memoryCandidates: [], intensity: 5,showIntentChoices:false,safetyMode:false,emotion:'sad',need:'listen',stage:'listening',sessionTitle:'وقت للكلام',conversationSummary:'' };
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async url => {
   if (String(url).includes('/jwk/')) return Response.json({ keys: [jwk] });
-  if (String(url).includes('generativelanguage.googleapis.com')) return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] });
+  if (String(url)==='https://api.openai.com/v1/responses') return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(reply)}]}],usage:{input_tokens:30,output_tokens:50}});
   throw new Error('Unexpected external request');
 };
 function chat(body = { messages: [{ role:'user', content:'أنا تعبان' }] }, auth) {
@@ -30,7 +30,7 @@ test('signed Firebase token is required, including for guests', async () => {
   const response = await worker.fetch(chat(undefined,valid),env);
   assert.equal(response.status,200);
   assert.match(response.headers.get('server-timing'), /auth;dur=/);
-  assert.match(response.headers.get('server-timing'), /gemini;dur=/);
+  assert.match(response.headers.get('server-timing'), /ai;dur=/);
   assert.match(response.headers.get('server-timing'), /total;dur=/);
   assert.ok(response.headers.get('x-request-id'));
   assert.equal(response.headers.get('server-timing').includes('test-secret'),false);
@@ -58,34 +58,34 @@ test('acute safety flag overrides model metadata', async () => {
 });
 test('unconfigured worker fails closed', async () => {
   assert.equal((await worker.fetch(chat(),{})).status,503);
-  assert.equal((await worker.fetch(chat(),{GEMINI_API_KEY:'x'})).status,503);
+  assert.equal((await worker.fetch(chat(),{OPENAI_API_KEY:'x'})).status,503);
 });
 
 test('consecutive user messages after a failed reply keep one provider turn', async () => {
   const previous=globalThis.fetch;let contents;
   globalThis.fetch=async(url,options)=>{
-    if(String(url).includes('generativelanguage.googleapis.com'))contents=JSON.parse(options.body).contents;
+    if(String(url)==='https://api.openai.com/v1/responses')contents=JSON.parse(options.body).input;
     return previous(url,options);
   };
   try{
     const response=await worker.fetch(chat({messages:[{role:'user',content:'first'},{role:'user',content:'follow-up'}]},await token()),env);
-    assert.equal(response.status,200);assert.equal(contents.length,1);
-    assert.equal(contents[0].parts.length,2);
-    assert.equal(contents[0].parts[1].text,'follow-up');
+    assert.equal(response.status,200);assert.equal(contents.length,2);
+    assert.equal(contents[1].role,'user');
+    assert.equal(contents[1].content,'first\nfollow-up');
   }finally{globalThis.fetch=previous;}
 });
 
 test('compact first replies defer summaries without dropping safety or older context',async()=>{
  const previous=globalThis.fetch;let generated;
- globalThis.fetch=async(url,options)=>{if(String(url).includes('generativelanguage.googleapis.com'))generated=JSON.parse(options.body);return previous(url,options);};
+ globalThis.fetch=async(url,options)=>{if(String(url)==='https://api.openai.com/v1/responses')generated=JSON.parse(options.body);return previous(url,options);};
  try{
   const valid=await token();
   const response=await worker.fetch(chat({messages:[{role:'user',content:'hello'}],compactContext:true},valid),env);
-  assert.equal(response.status,200);assert.ok(generated.system_instruction.parts[0].text.includes('conversationSummary يجب أن يكون نصًا فارغًا'));
-  assert.ok(generated.generationConfig.response_schema.required.includes('safetyMode'));
+  assert.equal(response.status,200);assert.ok(generated.input[0].content.includes('conversationSummary يجب أن يكون نصًا فارغًا'));
+  assert.ok(generated.text.format.schema.required.includes('safetyMode'));
   await worker.fetch(chat({messages:[{role:'user',content:'continue'}],compactContext:true,conversationSummary:'Saved older context'},valid),env);
-  assert.equal(generated.system_instruction.parts[0].text.includes('conversationSummary يجب أن يكون نصًا فارغًا'),false);
-  assert.ok(generated.system_instruction.parts[0].text.includes('Saved older context'));
+  assert.equal(generated.input[0].content.includes('conversationSummary يجب أن يكون نصًا فارغًا'),false);
+  assert.ok(generated.input[0].content.includes('Saved older context'));
  }finally{globalThis.fetch=previous;}
 });
 
@@ -142,3 +142,43 @@ test('admin access requires verified Google identity, allowlist and recent live 
     assert.equal((await overview.json()).totalMessages,6);
   }finally{globalThis.fetch=previous;}
 });
+
+
+test('OpenAI request uses private bearer, strict schema, explicit history and no response storage',async()=>{
+ const previous=globalThis.fetch;let generated,headers,calls=0;
+ globalThis.fetch=async(url,options)=>{
+  if(String(url)==='https://api.openai.com/v1/responses'){calls++;generated=JSON.parse(options.body);headers=options.headers;}
+  return previous(url,options);
+ };
+ try{
+  const response=await worker.fetch(chat({messages:[{role:'user',content:'first'},{role:'assistant',content:'saved reply'},{role:'user',content:'continue'}],conversationSummary:'saved summary',profile:{memories:['saved memory']}},await token()),env);
+  assert.equal(response.status,200);assert.equal(calls,1);assert.equal(headers.authorization,'Bearer test-secret');
+  assert.equal(generated.store,false);assert.equal(typeof generated.temperature,'number');assert.equal(generated.text.format.strict,true);
+  assert.equal(generated.text.format.schema.additionalProperties,false);
+  assert.equal(generated.input[2].role,'assistant');assert.equal(generated.input[2].content,'saved reply');
+  assert.ok(generated.input[0].content.includes('saved summary'));assert.ok(generated.input[0].content.includes('saved memory'));
+  assert.equal(Object.hasOwn(generated,'previous_response_id'),false);
+ }finally{globalThis.fetch=previous;}
+});
+test('OpenAI errors, refusals, incomplete output and malformed replies fail closed without leaking secrets',async()=>{
+ const previous=globalThis.fetch;
+ try{
+  for(const fixture of [
+   new Response(JSON.stringify({error:{message:'provider private test-secret',code:'invalid_api_key'}}),{status:401}),
+   Response.json({status:'incomplete',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(reply)}]}]}),
+   Response.json({status:'completed',output:[{type:'message',content:[{type:'refusal',refusal:'private refusal'}]}]}),
+   Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'{'}]}]})
+  ]){
+   globalThis.fetch=async(url,options)=>String(url)==='https://api.openai.com/v1/responses'?fixture:previous(url,options);
+   const response=await worker.fetch(chat(undefined,await token()),env);assert.equal(response.status,502);
+   const text=await response.text();assert.equal(text.includes('test-secret'),false);assert.equal(text.includes('private refusal'),false);
+  }
+ }finally{globalThis.fetch=previous;}
+});
+test('OpenAI configuration never falls back to Gemini and health exposes no credential',async()=>{
+ const noOpenAi={...env,OPENAI_API_KEY:undefined,GEMINI_API_KEY:'old-private-secret'};
+ assert.equal((await worker.fetch(chat(undefined,await token()),noOpenAi)).status,503);
+ const health=await worker.fetch(new Request('https://example.com/health'),env),text=await health.text();
+ assert.equal(JSON.parse(text).provider,'openai');assert.equal(text.includes('test-secret'),false);
+});
+
