@@ -1,5 +1,7 @@
 import {landingHtml,landingCss,landingJs,PUBLIC_ASSETS} from './landing-assets.js';
 import {RELEASE,RELEASES} from './download-release.js';
+import {AccessStore} from './access-store.js';
+import {UsageService} from './usage.js';
 const baseHeaders={'x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','x-frame-options':'DENY'};
 const csp="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 const immutablePath='/download/'+RELEASE.filename.toLowerCase();
@@ -9,7 +11,7 @@ function staticResponse(request,body,type,cache='public, max-age=300'){
  if(type.startsWith('text/html'))headers['content-security-policy']=csp;
  return new Response(request.method==='HEAD'?null:body,{headers});
 }
-export async function handlePublicSite(request,env){
+export async function handlePublicSite(request,env,ctx){
  const path=new URL(request.url).pathname;
  const known=['/','/site.css','/site.js','/download/android','/download/sha256','/api/release'].includes(path)||releasesByPath.has(path)||Object.hasOwn(PUBLIC_ASSETS,path);
  if(!known)return null;
@@ -18,7 +20,12 @@ export async function handlePublicSite(request,env){
  if(path==='/site.css')return staticResponse(request,landingCss,'text/css; charset=utf-8');
  if(path==='/site.js')return staticResponse(request,landingJs,'text/javascript; charset=utf-8');
  if(Object.hasOwn(PUBLIC_ASSETS,path))return staticResponse(request,Uint8Array.from(atob(PUBLIC_ASSETS[path]),c=>c.charCodeAt(0)),'image/png','public, max-age=86400');
- if(path==='/download/android')return new Response(null,{status:302,headers:{...baseHeaders,location:immutablePath,'cache-control':'no-cache'}});
+ if(path==='/download/android'){
+  if(request.method==='GET'&&env.GOOGLE_OPERATIONS_CREDENTIALS&&ctx?.waitUntil){
+    ctx.waitUntil((async()=>{const limit=await env.CHAT_RATE_LIMITER?.limit({key:'download:'+String(request.headers.get('cf-connecting-ip')||'unknown')});if(limit?.success)await new UsageService(new AccessStore(env)).download();})().catch(()=>{}));
+  }
+  return new Response(null,{status:302,headers:{...baseHeaders,location:immutablePath,'cache-control':'no-cache'}});
+ }
  if(path==='/download/sha256')return staticResponse(request,RELEASE.sha256+'  '+RELEASE.filename+'\n','text/plain; charset=utf-8');
  if(path==='/api/release')return staticResponse(request,JSON.stringify({version:RELEASE.version,build:RELEASE.build,label:RELEASE.label,size:RELEASE.size,sha256:RELEASE.sha256,minSdk:RELEASE.minSdk,download:immutablePath}),'application/json; charset=utf-8','no-cache');
  return downloadResponse(request,env.MAALISH_DOWNLOADS,releasesByPath.get(path));

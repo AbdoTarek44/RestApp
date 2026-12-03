@@ -1,4 +1,5 @@
 import { verifyFirebaseToken } from './auth.js';
+import {getActiveProvider} from './provider-runtime.js';
 
 let access, accessExpires = 0;
 let settingsCache, settingsExpires = 0;
@@ -69,7 +70,12 @@ export async function accountAllowed(env,identity) {
   if (!env.GOOGLE_OPERATIONS_CREDENTIALS) return true;
   const doc = await googleRequest(env,db(env)+'/operationsUsers/'+encodeURIComponent(identity.sub));
   const value=unpack(doc);
-  return value.disabled!==true && value.deleting!==true;
+  if(value.disabled===true||value.deleting===true)return false;
+  const config=await googleRequest(env,db(env)+'/admissionConfig/current');
+  if(config?.fields?.enforce?.booleanValue!==true)return true;
+  if(identity.firebase?.sign_in_provider!=='google.com'||identity.email_verified!==true)return false;
+  const member=await googleRequest(env,db(env)+'/memberships/'+encodeURIComponent(identity.sub));
+  return member?.fields?.active?.booleanValue===true;
 }
 async function query(env,parent,collection,limit=100,orderField) {
   const data = await googleRequest(env,db(env)+(parent?'/'+parent:'')+':runQuery','POST',{
@@ -160,7 +166,7 @@ export async function handleAdmin(request,env,userStatusChanged) {
       return respond({totalUsers:Number(count.recordsCount||0),activeToday:activity.length,
         activeTodayCapped:activity.length===20000,daily:selectedDaily.sort((a,b)=>a.id.localeCompare(b.id)),
         totalConversations,totalMessages,
-        audit:logs.sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30),settings,model:env.MAALISH_MODEL||'gpt-6.1-terra'});
+        audit:logs.sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30),settings,model:(await getActiveProvider(env,'reply')).model});
     }
     if(request.method==='POST') {
       if(Number(request.headers.get('content-length'))>4096)return respond({error:'طلب كبير'},413);

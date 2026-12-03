@@ -41,14 +41,14 @@ void main() {
         ),
       );
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('🎙️ اضغط باستمرار للتسجيل')),
+        tester.getCenter(find.byKey(const Key('voice-record'))),
       );
       await tester.pump();
       await gesture.up();
       permission.complete(true);
       await tester.pumpAndSettle();
       expect(starts, 0);
-      expect(find.text('🎙️ اضغط باستمرار للتسجيل'), findsOneWidget);
+      expect(find.byKey(const Key('voice-record')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },
@@ -88,7 +88,7 @@ void main() {
         ),
       );
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('🎙️ اضغط باستمرار للتسجيل')),
+        tester.getCenter(find.byKey(const Key('voice-record'))),
       );
       await advanceRecorder(tester, fake);
       await gesture.up();
@@ -136,7 +136,7 @@ void main() {
         ),
       );
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('🎙️ اضغط باستمرار للتسجيل')),
+        tester.getCenter(find.byKey(const Key('voice-record'))),
       );
       await advanceRecorder(tester, fake);
       await gesture.moveBy(const Offset(0, -80));
@@ -185,7 +185,7 @@ void main() {
         ),
       );
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('🎙️ اضغط باستمرار للتسجيل')),
+        tester.getCenter(find.byKey(const Key('voice-record'))),
       );
       await advanceRecorder(tester, fake);
       await gesture.up();
@@ -197,13 +197,67 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+  testWidgets(
+    'release sends real recorded draft exactly once without preview confirmation',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'local:voice_disclosure_v13': true,
+      });
+      final fake = FakeRecorder(returnPath: true),
+          previous = RecordPlatform.instance;
+      RecordPlatform.instance = fake;
+      addTearDown(() => RecordPlatform.instance = previous);
+      final directory = Directory.systemTemp.createTempSync(
+        'maalish-voice-release',
+      );
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final oldPaths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = FakePaths(directory.path);
+      addTearDown(() => PathProviderPlatform.instance = oldPaths);
+      var sent = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: VoiceComposer(
+              enabled: true,
+              authorize: () async => true,
+              onSend: (id, path, duration) async {
+                sent++;
+                expect(duration, greaterThanOrEqualTo(500));
+              },
+              onRecording: (_) {},
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('voice-record'))),
+      );
+      await advanceRecorder(tester, fake);
+      await tester.runAsync(
+        () async => Future<void>.delayed(const Duration(milliseconds: 600)),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(fake.stops, 1);
+      expect(sent, 1);
+      expect(find.text('إرسال الفويس'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 class FakeRecorder extends RecordPlatform {
-  final bool delayed, failStop;
-  FakeRecorder({this.delayed = false, this.failStop = false});
+  final bool delayed, failStop, returnPath;
+  FakeRecorder({
+    this.delayed = false,
+    this.failStop = false,
+    this.returnPath = false,
+  });
   final started = Completer<void>();
   int starts = 0, stops = 0, cancels = 0;
+  String? recordedPath;
   @override
   Future<void> create(String id) async {}
   @override
@@ -215,6 +269,7 @@ class FakeRecorder extends RecordPlatform {
     required String path,
   }) async {
     starts++;
+    recordedPath = path;
     if (delayed) await started.future;
   }
 
@@ -222,6 +277,10 @@ class FakeRecorder extends RecordPlatform {
   Future<String?> stop(String id) async {
     stops++;
     if (failStop) throw StateError('Native stop failed');
+    if (returnPath) {
+      File(recordedPath!).writeAsBytesSync([1, 2, 3]);
+      return recordedPath;
+    }
     return null;
   }
 

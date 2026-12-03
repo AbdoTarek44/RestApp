@@ -45,6 +45,7 @@ class MainActivity: FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "maalish/notifications")
             .setMethodCallHandler { call, result ->
                 when(call.method) {
+                    "appSettings" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + packageName))); result.success(null) }
                     "channel" -> { notificationChannel(); result.success(null) }
                     "privacy" -> { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://maalish-ai.maalish-abdotarek44.workers.dev/privacy"))); result.success(null) }
                 "settings" -> {

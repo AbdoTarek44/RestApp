@@ -1,3 +1,4 @@
+import {initializeManagement,refreshManagement} from '/admin/management.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, browserSessionPersistence, setPersistence } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 const config = __FIREBASE_PUBLIC_CONFIG__;
@@ -68,13 +69,13 @@ $('export').onclick=()=>{
 const topicLabels={marriage:'الزواج',family:'الأسرة',relatives:'الأقارب',parenting:'الأبناء والتربية',relationship:'العلاقات',friends:'الصحاب',work:'الشغل',money:'الفلوس',study:'الدراسة',grief:'الفقد',loneliness:'الوحدة',self_confidence:'الثقة بالنفس',future:'المستقبل',decision:'القرارات',health_concern:'مخاوف صحية',daily_life:'ضغوط يومية',other:'مواضيع تانية'};
 const moodLabels={angry:'متنرفز',stressed:'مضغوط',sad:'زعلان',anxious:'قلقان',lonely:'حاسس بوحدة',neutral:'عادي',other:'شعور تاني',skip:'بدون اختيار'};
 const outcomeLabels={same:'زي ما أنا',lighter:'أخف شوية',better:'أحسن',good:'تمام',skip:'بدون تقييم'};
-const tabLabels={overview:['نظرة عامة','الصورة الكاملة لتشغيل معلش ونشاط الحسابات.'],insights:['فهم الفضفضات','تصنيفات عامة وتقييمات اختيارية تساعدك تفهم التجربة.'],users:['المستخدمون','الحسابات المسجّلة وإدارة وصولها للتطبيق.'],notifications:['الإشعارات','رسالة قصيرة، بمعاينة واضحة وتأكيد قبل الإرسال.'],settings:['إعدادات التطبيق','تحكّم في التشغيل وشكل التجربة من مكان واحد.'],audit:['سجل الإدارة','سجل واضح لتغييرات الحسابات والإعدادات والإشعارات.']};
+const tabLabels={access:['التسجيل والدعوات','افتح التسجيل أو شغّل الدعوات وتابع الطلبات وأرصدة المستخدمين.'],usage:['الوصول والاستخدام','طلبات التحميل، أول تشغيل ومدة الاستخدام المسجّلة.'],providers:['خدمات الذكاء','اختبر وفعّل الخدمة والموديل والمفاتيح بدون تحديث التطبيق.'],overview:['نظرة عامة','الصورة الكاملة لتشغيل معلش ونشاط الحسابات.'],insights:['فهم الفضفضات','تصنيفات عامة وتقييمات اختيارية تساعدك تفهم التجربة.'],users:['المستخدمون','الحسابات المسجّلة وإدارة وصولها للتطبيق.'],notifications:['الإشعارات','رسالة قصيرة، بمعاينة واضحة وتأكيد قبل الإرسال.'],settings:['إعدادات التطبيق','تحكّم في التشغيل وشكل التجربة من مكان واحد.'],audit:['سجل الإدارة','سجل واضح لتغييرات الحسابات والإعدادات والإشعارات.']};
 function switchTab(id){for(const tab of document.querySelectorAll('.tab'))tab.hidden=tab.id!==id;for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===id);$('pageTitle').textContent=tabLabels[id][0];$('pageSubtitle').textContent=tabLabels[id][1];}
 function setPreset(){const days=Number($('rangePreset').value);if(!days)return;const end=new Date();$('rangeTo').value=end.toISOString().slice(0,10);$('rangeFrom').value=new Date(Date.parse($('rangeTo').value+'T00:00:00Z')-(days-1)*86400000).toISOString().slice(0,10);}
 function rangeParams(){const from=$('rangeFrom').value,to=$('rangeTo').value;const delta=Date.parse(to)-Date.parse(from);if(!from||!to||delta<0||delta>=90*86400000)throw new Error('اختار مدة صحيحة لا تزيد عن ٩٠ يومًا.');return new URLSearchParams({from,to}).toString();}
 $('rangePreset').onchange=setPreset;setPreset();
 $('applyRange').onclick=()=>action(loadAll);
-async function loadAll(){const range=rangeParams();const [data,insights]=await Promise.all([api('overview?'+range),api('insights?'+range)]);renderOverview(data);renderInsights(insights);$('chartStart').textContent=$('rangeFrom').value;$('chartEnd').textContent=$('rangeTo').value;if(!data.daily.length)empty($('chart'),'الإحصائيات هتظهر مع أول طلب رد خلال الفترة.');await loadNotifications();}
+async function loadAll(){const range=rangeParams();const [data,insights]=await Promise.all([api('overview?'+range),api('insights?'+range)]);renderOverview(data);renderInsights(insights);$('chartStart').textContent=$('rangeFrom').value;$('chartEnd').textContent=$('rangeTo').value;if(!data.daily.length)empty($('chart'),'الإحصائيات هتظهر مع أول طلب رد خلال الفترة.');await loadNotifications();await refreshManagement();}
 function empty(element,message){element.replaceChildren();const text=document.createElement('div');text.className='empty';text.textContent=message;element.append(text);}
 function renderActivityChart(daily){
  const chart=$('chart');chart.replaceChildren();
@@ -119,3 +120,5 @@ $('confirmSend').onclick=async()=>{
  catch(error){status('نتيجة الإرسال غير مؤكدة: '+error.message+' حدّث السجل قبل إرسال نفس الرسالة من جديد.',true);$('notificationDialog').close();}
  finally{sendingNotification=false;$('cancelSend').disabled=false;}
 };
+
+initializeManagement({api,action,$,cards,num,date,rangeParams});

@@ -15,8 +15,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
+    function admitted(uid) {
+      return !exists(/databases/$(database)/documents/admissionConfig/current)
+        || get(/databases/$(database)/documents/admissionConfig/current).data.get('enforce',false) == false
+        || (request.auth.token.firebase.sign_in_provider == 'google.com'
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/memberships/$(uid))
+          && get(/databases/$(database)/documents/memberships/$(uid)).data.active == true);
+    }
     function isOwner(uid) {
       return isAuthenticated() && request.auth.uid == uid
+        && admitted(uid)
         && (!exists(/databases/$(database)/documents/operationsUsers/$(uid))
           || (get(/databases/$(database)/documents/operationsUsers/$(uid)).data.get('disabled',false) == false
             && get(/databases/$(database)/documents/operationsUsers/$(uid)).data.get('deleting',false) == false));

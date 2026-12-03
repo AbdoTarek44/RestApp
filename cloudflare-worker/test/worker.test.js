@@ -106,6 +106,7 @@ test('admin access requires verified Google identity, allowlist and recent live 
     if(path.includes(':queryAccounts'))return Response.json({recordsCount:'2'});
     if(path.includes('accounts:update')){writes.push({url:path,body:JSON.parse(options.body)});return Response.json({localId:'target'});}
     if(path.includes('firestore.googleapis.com')){
+      if(path.includes('/aiProviders/'))return Response.json({error:'not found'},{status:404});
       if(path.endsWith(':runAggregationQuery'))return Response.json([{result:{aggregateFields:{total:{integerValue:'6'}}}}]);
       if(path.endsWith(':runQuery'))return Response.json([]);
       writes.push({url:path,body:options.body?JSON.parse(options.body):null});return Response.json({});

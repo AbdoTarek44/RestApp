@@ -1,5 +1,6 @@
 import {verifyFirebaseToken} from './auth.js';
-import {googleRequest,unpack} from './operations.js';
+import {googleRequest,unpack,accountAllowed} from './operations.js';
+import {getActiveProvider} from './provider-runtime.js';
 export const MAX_VOICE_BYTES=560000;
 const ID=/^[a-zA-Z0-9]{20,40}$/;
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
@@ -13,9 +14,11 @@ export function validVoice(bytes,duration){
 }
 async function guard(env,uid,cid){
   const base=database(env),parent=`${base}/users/${uid}/conversations/${cid}`,account=`${base}/operationsUsers/${uid}`;
-  const [conversation,operations]=await Promise.all([googleRequest(env,endpoint(parent)),googleRequest(env,endpoint(account))]);
+  const admission=`${base}/admissionConfig/current`,member=`${base}/memberships/${uid}`;
+  const [conversation,operations,admissionDoc,memberDoc]=await Promise.all([parent,account,admission,member].map(name=>googleRequest(env,endpoint(name))));
   if(!conversation||unpack(conversation).deleted||unpack(operations).disabled||unpack(operations).deleting)throw new Error('Unavailable');
-  return [conversation,{name:account,...operations}].map(doc=>({verify:doc.name,
+  if(unpack(admissionDoc).enforce===true&&unpack(memberDoc).active!==true)throw new Error('Unavailable');
+  return [conversation,{name:account,...operations},{name:admission,...admissionDoc},{name:member,...memberDoc}].map(doc=>({verify:doc.name,
     currentDocument:doc.updateTime?{updateTime:doc.updateTime}:{exists:false}}));
 }
 async function commit(env,writes){return googleRequest(env,endpoint(database(env))+':commit','POST',{writes});}
@@ -38,6 +41,7 @@ export async function handleVoice(request,env){
       return reply({ok:true});
     }
     const checks=await guard(env,uid,cid);
+    if(!await accountAllowed(env,identity))return reply({error:'Admission required'},403);
     if(request.method==='GET'&&vid){
       const doc=await googleRequest(env,endpoint(name));
       if(!doc||unpack(doc).status!=='done')return reply({error:'Not found'},404);
@@ -68,9 +72,10 @@ export async function handleVoice(request,env){
     const claimed=await googleRequest(env,endpoint(name));
     try{
       const form=new FormData();form.set('file',new Blob([bytes],{type:'audio/mp4'}),'voice.m4a');
-      form.set('model','gpt-transcribe');form.append('languages[]','ar');
+      const transcription=await getActiveProvider(env,'transcription');
+      form.set('model',transcription.model);form.append('languages[]','ar');
       const response=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',
-        headers:{authorization:`Bearer ${env.OPENAI_API_KEY}`},body:form,signal:AbortSignal.timeout(30000)});
+        headers:{authorization:`Bearer ${transcription.key}`},body:form,signal:AbortSignal.timeout(30000)});
       if(!response.ok){await response.body?.cancel();throw new Error('ASR unavailable');}
       const result=await response.json(),transcript=typeof result.text==='string'?result.text.trim():'';
       if(!transcript||transcript.length>5000)throw new Error('Unclear audio');
