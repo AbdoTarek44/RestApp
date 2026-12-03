@@ -152,11 +152,56 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+  testWidgets(
+    'native stop error cancels recorder and clears recording indicator',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'local:voice_disclosure_v13': true,
+      });
+      final fake = FakeRecorder(failStop: true),
+          previous = RecordPlatform.instance;
+      RecordPlatform.instance = fake;
+      addTearDown(() => RecordPlatform.instance = previous);
+      final directory = Directory.systemTemp.createTempSync(
+        'maalish-voice-test',
+      );
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final oldPaths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = FakePaths(directory.path);
+      addTearDown(() => PathProviderPlatform.instance = oldPaths);
+      final indicators = <bool>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: VoiceComposer(
+                enabled: true,
+                authorize: () async => true,
+                onSend: (id, path, duration) async {},
+                onRecording: indicators.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('🎙️ اضغط باستمرار للتسجيل')),
+      );
+      await advanceRecorder(tester, fake);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(fake.stops, 1);
+      expect(fake.cancels, 1);
+      expect(indicators, [true, false]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 class FakeRecorder extends RecordPlatform {
-  final bool delayed;
-  FakeRecorder({this.delayed = false});
+  final bool delayed, failStop;
+  FakeRecorder({this.delayed = false, this.failStop = false});
   final started = Completer<void>();
   int starts = 0, stops = 0, cancels = 0;
   @override
@@ -176,6 +221,7 @@ class FakeRecorder extends RecordPlatform {
   @override
   Future<String?> stop(String id) async {
     stops++;
+    if (failStop) throw StateError('Native stop failed');
     return null;
   }
 

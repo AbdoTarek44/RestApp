@@ -155,6 +155,9 @@ class _VoiceComposerState extends State<VoiceComposer>
         path = result;
       }
     } catch (_) {
+      await recorder.cancel().catchError((_) {});
+      timer?.cancel();
+      if (mounted) widget.onRecording(false);
       error = 'تعذّر إيقاف التسجيل؛ جرّب تسجيله من جديد.';
       recording = false;
     } finally {

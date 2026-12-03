@@ -52,8 +52,9 @@ class VoiceService {
         request.headers['x-duration-ms'] = '$duration';
         request.bodyBytes = bytes;
       }
-      return await http.Response.fromStream(await client.send(request))
-          .timeout(const Duration(seconds: 40));
+      return await (() async {
+        return http.Response.fromStream(await client.send(request));
+      })().timeout(const Duration(seconds: 40));
     } finally {
       client.close();
     }
