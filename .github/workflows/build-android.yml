@@ -32,20 +32,20 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Gemini backend sources
+      - name: Check backend sources
         run: |
           node --check backend/server.js
           node --check cloudflare-worker/src/index.js
 
-      - name: Rebuild Maalish base and apply V12 release-candidate patches
+      - name: Rebuild Maalish base and apply V13 release-candidate patches
         run: |
           python scripts/reconstruct.py
           python - <<'PY'
           from pathlib import Path
           p = Path('app/pubspec.yaml')
-          s = p.read_text().replace('version: 0.2.0+2','version: 0.12.0+13')
+          s = p.read_text().replace('version: 0.2.0+2','version: 0.13.0+14')
           if 'firebase_core:' not in s:
-              s = s.replace('  speech_to_text: ^7.0.0', '  speech_to_text: ^7.0.0\n  firebase_core: ^5.1.0\n  firebase_auth: ^7.0.1\n  google_sign_in: ^7.2.0\n  cloud_firestore: ^7.1.0\n  firebase_crashlytics: ^6.0.0\n  firebase_messaging: ^17.0.1')
+              s = s.replace('  speech_to_text: ^7.0.0', '  speech_to_text: ^7.0.0\n  firebase_core: ^5.1.0\n  firebase_auth: ^7.0.1\n  google_sign_in: ^7.2.0\n  cloud_firestore: ^7.1.0\n  firebase_crashlytics: ^6.0.0\n  firebase_messaging: ^17.0.1\n  record: ^7.2.0\n  just_audio: ^0.10.6\n  path_provider: ^2.1.5')
           if 'flutter_test:' not in s:
               s += '\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^6.0.0\n'
           p.write_text(s)
@@ -59,6 +59,7 @@ jobs:
           python ../scripts/configure_preview.py
           python ../scripts/configure_notifications.py
           python ../scripts/configure_branding.py
+          python ../scripts/configure_candidate.py
 
       - name: Get dependencies
         working-directory: app
@@ -75,35 +76,26 @@ jobs:
           cp ../tests/*.dart test/
           flutter test
 
-      - name: Restore preview development signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.maalish-preview-signing/debug.keystore
-          key: maalish-preview-development-signing-v1
-
-      - name: Build release APK
+      - name: Build release APK with permanent signing
         working-directory: app
-        run: |
-          mkdir -p "$HOME/.maalish-preview-signing"
-          export MAALISH_SIGNING_STORE="$HOME/.maalish-preview-signing/debug.keystore"
-          if [ ! -f "$MAALISH_SIGNING_STORE" ]; then
-            keytool -genkeypair -keystore "$MAALISH_SIGNING_STORE" -storepass android -keypass android -alias androiddebugkey -dname "CN=Maalish Preview Development,O=Maalish,C=EG" -keyalg RSA -validity 10000
-          fi
-          flutter build apk --release --dart-define-from-file=../config/firebase.preview.android.json
+        env:
+          MAALISH_ANDROID_KEYSTORE: ${{ secrets.MAALISH_ANDROID_KEYSTORE }}
+          MAALISH_ANDROID_SIGNING: ${{ secrets.MAALISH_ANDROID_SIGNING }}
+        run: python ../scripts/build_candidate.py
 
       - name: Report actual APK signing certificate
         run: |
           apk_signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          "$apk_signer" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | tee Maalish-v12-signing.txt
+          "$apk_signer" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | tee Maalish-v13-signing.txt
 
       - name: Collect APK
-        run: cp app/build/app/outputs/flutter-apk/app-release.apk Maalish-v12-preview.apk
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk Maalish-v13-preview.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Maalish-v12-Preview-APK
+          name: Maalish-v13-Preview-APK
           path: |
-            Maalish-v12-preview.apk
-            Maalish-v12-signing.txt
+            Maalish-v13-preview.apk
+            Maalish-v13-signing.txt
           if-no-files-found: error

@@ -1,4 +1,6 @@
 import {handlePublicSite} from './public-site.js';
+import {replyStream} from './streaming.js';
+import {handleVoice} from './voice.js';
 import {runReminders,handleEngagement,adminEngagement,deleteEngagementData,setUserPushStatus} from './engagement.js';
 import { verifyFirebaseToken } from './auth.js';
 import { handleAdmin, appSettings, accountAllowed, trackRequest, deleteOwnAccount, requireAdmin } from './operations.js';
@@ -92,14 +94,15 @@ function acuteSafetySignal(text) {
   return patterns.some(p => p.test(value));
 }
 
-async function openaiGenerate(env, contents, systemInstruction, acute, config) {
+async function openaiGenerate(env, contents, systemInstruction, acute, config, stream = false, signal) {
   const response = await fetch(OPENAI_URL, {
-    signal: AbortSignal.timeout(12000),
+    signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(12000),
     method: 'POST',
     headers: {'content-type':'application/json',authorization:`Bearer ${env.OPENAI_API_KEY}`},
     body: JSON.stringify({
       model: env.MAALISH_MODEL || DEFAULT_MODEL,
       store: false,
+      ...(stream?{stream:true}:{}),
       reasoning: {effort:'none'},
       temperature: config.temperature,
       input: [
@@ -112,7 +115,7 @@ async function openaiGenerate(env, contents, systemInstruction, acute, config) {
   });
   // Never propagate provider bodies: they can contain input text or credentials.
   if (!response.ok) {await response.body?.cancel();throw new Error(`OpenAI request failed (${response.status})`);}
-  return response.json();
+  return stream ? response : response.json();
 }
 function openaiText(response) {
   if(response.status!=='completed')throw new Error('Incomplete AI response');
@@ -144,6 +147,7 @@ export default {
     if (request.method === 'OPTIONS') return respond({ ok: true });
 
     const url = new URL(request.url);
+    if(url.pathname.startsWith('/voice/'))return handleVoice(request,env);
     if (['/privacy','/delete-account'].includes(url.pathname) && request.method==='GET') {
       return new Response(url.pathname==='/privacy'?privacyHtml:deletionHtml,{headers:{
         'content-type':'text/html; charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff',
@@ -227,7 +231,7 @@ export default {
     if (!contents.length) return respond({ error: 'messages is required.' }, 400);
 
     const profile = body?.profile && typeof body.profile === 'object' ? body.profile : {};
-    const latest = [...contents].reverse().find(m => m.role === 'user')?.parts?.[0]?.text || '';
+    const latest = [...contents].reverse().find(m => m.role === 'user')?.parts?.map(p=>p.text).join('\n') || '';
     const acute = acuteSafetySignal(latest);
 
     const profileContext = {
@@ -246,14 +250,9 @@ export default {
       // The complete short conversation is already in contents. Defer the
       // rolling summary until it is needed, without changing safety metadata.
       const compact=body.compactContext===true&&contents.length<=10&&!profileContext.conversationSummary;
-      const response = await openaiGenerate(
-        env,
-        contents,
-        `${SYSTEM_PROMPT}\nتفضيلات المستخدم: ${JSON.stringify(profileContext)}${compact?'\nللطلب الحالي فقط: المحادثة كاملة قصيرة، لذا conversationSummary يجب أن يكون نصًا فارغًا. memoryCandidates بحد أقصى معلومة واحدة. حافظ على كل حقول الأمان والتصنيف والرد الطبيعي.':''}`,
-        acute, compact?{...config,maxOutputTokens:Math.min(config.maxOutputTokens,700)}:config
-      );
-      usage = {promptTokenCount:response.usage?.input_tokens||0,candidatesTokenCount:response.usage?.output_tokens||0};
-      marks.ai = performance.now() - aiStarted;
+      const instruction = `${SYSTEM_PROMPT}\nتفضيلات المستخدم: ${JSON.stringify(profileContext)}${compact?'\nللطلب الحالي فقط: المحادثة كاملة قصيرة، لذا conversationSummary يجب أن يكون نصًا فارغًا. memoryCandidates بحد أقصى معلومة واحدة. حافظ على كل حقول الأمان والتصنيف والرد الطبيعي.':''}`;
+      const generationConfig = compact?{...config,maxOutputTokens:Math.min(config.maxOutputTokens,700)}:config;
+      const normalize = response => {
       const parsed = JSON.parse(openaiText(response));
       if (!parsed || typeof parsed.text !== 'string' || !parsed.text.trim()) throw new Error('Invalid AI reply');
       parsed.intensity = Math.max(1, Math.min(10, Number(parsed.intensity || 5)));
@@ -268,7 +267,23 @@ export default {
         parsed.stage = 'safety';
         parsed.expression = 'worried';
       }
-      return respond(parsed);
+        return parsed;
+      };
+      if(body.stream===true){
+        const stream=replyStream(signal=>openaiGenerate(env,contents,instruction,acute,generationConfig,true,signal),{
+          requestId,acute,normalize,
+          complete:async response=>{
+            usage={promptTokenCount:response.usage?.input_tokens||0,candidatesTokenCount:response.usage?.output_tokens||0};
+            await trackRequest(env,identity,200,performance.now()-started,usage).catch(()=>{});
+          },
+          failed:()=>trackRequest(env,identity,502,performance.now()-started,usage).catch(()=>{})
+        });
+        ctx?.waitUntil(stream.finished);return stream.response;
+      }
+      const response=await openaiGenerate(env,contents,instruction,acute,generationConfig);
+      usage={promptTokenCount:response.usage?.input_tokens||0,candidatesTokenCount:response.usage?.output_tokens||0};
+      marks.ai=performance.now()-aiStarted;
+      return respond(normalize(response));
     } catch (error) {
       marks.ai = performance.now() - aiStarted;
       return respond({ error: 'AI service temporarily unavailable.' }, 502);

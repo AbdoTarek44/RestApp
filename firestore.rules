@@ -50,13 +50,19 @@ service cloud.firestore {
         && data.createdAt is timestamp && data.lastMessageAt is timestamp
         && data.updatedAt == request.time;
     }
-    function validMessage(data, uid) {
+    function validMessage(data, uid, messageId) {
       return data.keys().hasAll(['ownerId','text','fromUser','sentAt','updatedAt'])
-        && data.keys().hasOnly(['ownerId','text','fromUser','sentAt','updatedAt'])
+        && data.keys().hasOnly(['ownerId','text','fromUser','sentAt','updatedAt','kind','voiceId','durationMs','voiceTranscript'])
         && data.ownerId == uid && data.ownerId == request.auth.uid
         && data.text is string && data.text.size() > 0 && data.text.size() <= 8000
         && data.fromUser is bool && data.sentAt is timestamp
-        && data.updatedAt == request.time;
+        && data.updatedAt == request.time
+        && ((!data.keys().hasAny(['kind','voiceId','durationMs','voiceTranscript']))
+          || (data.keys().hasAll(['kind','voiceId','durationMs','voiceTranscript'])
+            && data.kind == 'voice' && data.fromUser == true && data.text == 'رسالة صوتية'
+            && data.voiceId == messageId && data.voiceId is string && data.voiceId.matches('^[A-Za-z0-9]{20,40}$')
+            && data.durationMs is int && data.durationMs >= 500 && data.durationMs <= 90000
+            && data.voiceTranscript is string && data.voiceTranscript.size()>0 && data.voiceTranscript.size()<=5000));
     }
     match /users/{uid}/conversations/{conversationId} {
       allow read: if isOwner(uid);
@@ -69,9 +75,10 @@ service cloud.firestore {
       allow delete: if false;
       match /messages/{messageId} {
         allow read, delete: if isOwner(uid);
-        allow create: if isOwner(uid) && validMessage(request.resource.data, uid)
+        allow create: if isOwner(uid) && validMessage(request.resource.data, uid, messageId)
           && get(/databases/$(database)/documents/users/$(uid)/conversations/$(conversationId)).data.deleted == false;
-        allow update: if isOwner(uid) && validMessage(request.resource.data, uid)
+        allow update: if isOwner(uid) && validMessage(request.resource.data, uid, messageId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt'])
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.text == resource.data.text
           && request.resource.data.fromUser == resource.data.fromUser
