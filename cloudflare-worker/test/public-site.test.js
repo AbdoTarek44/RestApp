@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {handlePublicSite,downloadResponse} from '../src/public-site.js';
+import {RELEASE,RELEASES} from '../src/download-release.js';
 const release={filename:'Maalish-test.apk',size:10,sha256:'a'.repeat(64),chunks:[{key:'a',size:4},{key:'b',size:4},{key:'c',size:2}]};
 function fixture(){const calls=[],data={a:[0,1,2,3],b:[4,5,6,7],c:[8,9]};return {calls,kv:{get:async(key,type)=>{assert.equal(type,'arrayBuffer');calls.push(key);return Uint8Array.from(data[key]).buffer;}}};}
 const req=(headers={},method='GET')=>new Request('https://example.com/download/test.apk',{method,headers});
@@ -13,7 +14,13 @@ test('public landing and assets need no account, respect methods and do not expo
  assert.equal(await handlePublicSite(new Request('https://example.com/api/admin/users'),{}),null);
 });
 test('latest download redirects only to the immutable local APK path',async()=>{
- const response=await handlePublicSite(new Request('https://example.com/download/android'),{});assert.equal(response.status,302);assert.match(response.headers.get('location'),/^\/download\/maalish-v12\.apk$/);
+ const response=await handlePublicSite(new Request('https://example.com/download/android'),{});assert.equal(response.status,302);assert.equal(response.headers.get('location'),'/download/'+RELEASE.filename.toLowerCase());
+});
+test('every published immutable APK path keeps its own original hash and size',async()=>{
+ for(const item of RELEASES){
+  const response=await handlePublicSite(new Request('https://example.com/download/'+item.filename.toLowerCase(),{method:'HEAD'}),{MAALISH_DOWNLOADS:{get:()=>{throw Error('HEAD must not read storage');}}});
+  assert.equal(response.status,200);assert.equal(response.headers.get('x-checksum-sha256'),item.sha256);assert.equal(Number(response.headers.get('content-length')),item.size);
+ }
 });
 test('download reassembles exact bytes and declares safe resumable attachment headers',async()=>{
  const {kv,calls}=fixture(),response=await downloadResponse(req(),kv,release);

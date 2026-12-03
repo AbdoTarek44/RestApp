@@ -1,8 +1,9 @@
 import {landingHtml,landingCss,landingJs,PUBLIC_ASSETS} from './landing-assets.js';
-import {RELEASE} from './download-release.js';
+import {RELEASE,RELEASES} from './download-release.js';
 const baseHeaders={'x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','x-frame-options':'DENY'};
 const csp="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 const immutablePath='/download/'+RELEASE.filename.toLowerCase();
+const releasesByPath=new Map(RELEASES.map(release=>['/download/'+release.filename.toLowerCase(),release]));
 function staticResponse(request,body,type,cache='public, max-age=300'){
  const headers={...baseHeaders,'content-type':type,'cache-control':cache};
  if(type.startsWith('text/html'))headers['content-security-policy']=csp;
@@ -10,7 +11,7 @@ function staticResponse(request,body,type,cache='public, max-age=300'){
 }
 export async function handlePublicSite(request,env){
  const path=new URL(request.url).pathname;
- const known=['/','/site.css','/site.js','/download/android','/download/sha256','/api/release',immutablePath].includes(path)||Object.hasOwn(PUBLIC_ASSETS,path);
+ const known=['/','/site.css','/site.js','/download/android','/download/sha256','/api/release'].includes(path)||releasesByPath.has(path)||Object.hasOwn(PUBLIC_ASSETS,path);
  if(!known)return null;
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{...baseHeaders,allow:'GET, HEAD'}});
  if(path==='/')return staticResponse(request,landingHtml,'text/html; charset=utf-8');
@@ -20,7 +21,7 @@ export async function handlePublicSite(request,env){
  if(path==='/download/android')return new Response(null,{status:302,headers:{...baseHeaders,location:immutablePath,'cache-control':'no-cache'}});
  if(path==='/download/sha256')return staticResponse(request,RELEASE.sha256+'  '+RELEASE.filename+'\n','text/plain; charset=utf-8');
  if(path==='/api/release')return staticResponse(request,JSON.stringify({version:RELEASE.version,build:RELEASE.build,label:RELEASE.label,size:RELEASE.size,sha256:RELEASE.sha256,minSdk:RELEASE.minSdk,download:immutablePath}),'application/json; charset=utf-8','no-cache');
- return downloadResponse(request,env.MAALISH_DOWNLOADS);
+ return downloadResponse(request,env.MAALISH_DOWNLOADS,releasesByPath.get(path));
 }
 export async function downloadResponse(request,kv,release=RELEASE){
  if(!kv)return new Response('Download temporarily unavailable',{status:503,headers:{...baseHeaders,'retry-after':'60','cache-control':'no-store'}});

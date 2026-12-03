@@ -1,3 +1,11 @@
+# V13 package — 3 December 2026
+
+Home drafts now start the chat once, selected Home mood bypasses the repeated prompt, and microphone messages stay playable voice bubbles with hold/release, upward lock, cancel and preview/send. Private audio and internal ASR transcripts are owner scoped; deletion fences prevent resurrection. Replies stream visible text before structured metadata and only completed responses enter history.
+
+The previous preview signing cache was no longer available. The owner approved a new permanent `com.increase.maalish` install alongside the old preview, in the same Firebase project. Register with the same Google account to restore synced conversations; guest/unsynced local data do not migrate automatically. Do not uninstall the previous app during verification. Permanent signing is backed up locally and in GitHub Actions secrets, with certificate verification on every build.
+
+Local validation: 14 Flutter tests, 46 Worker tests, Firebase rules compilation, 29 live legacy conversation security checks, and live private audio upload/ASR/retry/playback/schema/deletion checks passed. Two synthetic streamed chat requests displayed first text at 4.616/5.008 seconds and completed at 6.531/6.466 seconds. These are service checks, not device timing guarantees or physical microphone tests. Build/artifact/public-download verification is recorded in the delivery notes after completion. See [V13 behavior and API](V13-PACKAGE.md).
+
 # Public download page — 2 December 2026
 
 The public origin now serves the branded Maalish download page. The download is the same signed V12 APK, streamed from immutable Cloudflare KV chunks with resume support and a public SHA-256. It continues to use the active OpenAI backend without an Android rebuild. `/admin`, privacy, account deletion and all app API routes remain in place. 31 Worker tests and live full-file/range/hash checks pass. The original pre-publication/store-signing limitations below still apply; this is direct APK distribution, not a Play Store release.
