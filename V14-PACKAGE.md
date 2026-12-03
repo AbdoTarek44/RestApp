@@ -26,3 +26,7 @@ User approved implementation of the preceding summary plus admission controls an
 ## Acceptance
 
 Tests: release-send exactly once, locked/cancel/background/permission/start races; no user diagnostics/duplicate CTA; setup choices/denial/upgrade; avatar persistence and explicit share; admission bypass/owner isolation/mode and last-slot races/code expiry/revoke/quotas/idempotency/request ownership/admin authorization; credential masking/encryption/test-activation/rollback; analytics dedupe/bounds/no background inflation; old chat/safety/notifications/download regressions. Build signed Android update with unchanged permanent cert; verify APK, live synthetic cleanup and public download hash/ranges. Physical-phone acceptance is at the end.
+
+## Delivery evidence
+
+See RELEASE.md for exact artifact hash, signing and validation. Local browser validation uses synthetic fixtures; real-phone gesture/permission/share acceptance remains with the owner. No production user data was erased.

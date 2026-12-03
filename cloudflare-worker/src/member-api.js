@@ -5,6 +5,7 @@ import {AccessError} from './access-service.js';
 import {UsageService} from './usage.js';
 import {AccessService} from './access-service.js';
 import {readBody} from './access-api.js';
+import {retention} from './retention.js';
 export const AVATAR_IDS=['youssef','adam','omar','salma','nour','laila','lolo','bebo','zizo'];
 const respond=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 export async function handleMember(request,env){
@@ -20,10 +21,12 @@ export async function handleMember(request,env){
       const [total,days,cohortRows]=await Promise.all([store.get('operationsMetrics/current'),store.list('operationsUsageDaily'),
         googleRequest(env,store.url+':runQuery','POST',{structuredQuery:{from:[{collectionId:'usageDays',allDescendants:true}],where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'day'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:from}}},{fieldFilter:{field:{fieldPath:'day'},op:'LESS_THAN_OR_EQUAL',value:{stringValue:to}}}]}},limit:20001}})]);
       const activity=(cohortRows||[]).filter(row=>row.document).map(({document})=>JSON.parse(document.fields.dataJson.stringValue));
-      const byUser=new Map();for(const row of activity){const set=byUser.get(row.uid)||new Set();set.add(row.day);byUser.set(row.uid,set);}
+      const members=await store.list('memberships',[],20001);
+      const byUser=new Map();for(const row of activity.slice(0,20000)){const set=byUser.get(row.uid)||new Set();set.add(row.day);byUser.set(row.uid,set);}
       return respond({total:total.data||{},daily:days.filter(day=>day.day>=from&&day.day<=to).sort((a,b)=>a.day.localeCompare(b.day)),
         periodUsers:byUser.size,returningUsers:[...byUser.values()].filter(days=>days.size>1).length,
-        activityCapped:activity.length>20000,activityLimit:20000,definition:'returningUsers = accounts active on at least two UTC dates in the selected period'});
+        retention:activity.length>20000||members.length>20000?null:retention(members,activity,{from,to}),
+        activityCapped:activity.length>20000||members.length>20000,activityLimit:20000,definition:'returningUsers = accounts active on at least two UTC dates; retention = exact UTC day after new admission, excluding today, admin and migrated accounts'});
     }
     if(user.firebase?.sign_in_provider!=='google.com'||user.email_verified!==true||!await accountAllowed(env,user))return respond({error:'سجّل الدخول بحساب مقبول عشان تكمل.'},403);
     if(!(await env.CHAT_RATE_LIMITER.limit({key:'member:'+user.sub})).success)return respond({error:'Too many requests'},429);

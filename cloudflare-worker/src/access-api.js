@@ -21,7 +21,9 @@ export async function handleAccess(request,env){
   const url=new URL(request.url),store=new AccessStore(env),service=new AccessService(store),adminRoute=url.pathname.startsWith('/api/admin/access');
   try{
     if(url.pathname==='/access/config'&&request.method==='GET')return response(await service.publicConfig());
-    const actor=adminRoute?await requireAdmin(request,env):await identity(request,env);
+    let actor;
+    if(adminRoute){try{actor=await requireAdmin(request,env);}catch{return response({error:'وصول إداري مطلوب.'},403);}}
+    else actor=await identity(request,env);
     if(request.method==='POST'&&adminRoute&&request.headers.get('origin')!==url.origin)return response({error:'Origin rejected'},403);
     const limited=await env.CHAT_RATE_LIMITER.limit({key:(adminRoute?'access-admin:':'access:')+actor.sub});
     if(!limited.success)return response({error:'محاولات كتير. استنى دقيقة وجرّب تاني.'},429);
@@ -79,6 +81,8 @@ export async function deleteAccessData(env,uid){
       const snapshots=await Promise.all(rows.map(row=>store.get(collection+'/'+row.id)));
       await store.commit(rows.map((row,index)=>({path:collection+'/'+row.id,version:snapshots[index].version,data:null})));}
   }
+  while(true){const rows=await store.list('invitations',[['targetUid',uid]],100);if(!rows.length)break;
+    const docs=await Promise.all(rows.map(row=>store.get('invitations/'+row.id)));await store.commit(rows.map((row,index)=>({path:'invitations/'+row.id,version:docs[index].version,data:null})));}
   await service.retry(async()=>{
     const path='memberships/'+uid,requestPath='invitationRequests/'+uid;
     const [member,request,stats]=await Promise.all([store.get(path),store.get(requestPath),store.get('admissionStats/current')]);

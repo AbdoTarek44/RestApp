@@ -1,3 +1,13 @@
+# V14 service management
+
+`access-*` implements verified-Google admission, quotas, random targeted/expiring codes and waitlist requests. Server-only membership/config documents gate owner rules and private APIs. `member-api` / `usage` collect bounded foreground measurements and private avatar preferences; the admin gets aggregates only. Existing admin authorization still requires a recent verified allowlisted Google session and a live enabled account. Writes additionally require same Origin.
+
+`provider-config` stores tested provider credentials as AES-256-GCM envelopes; `MAALISH_CONFIG_KEK` must be a durable 32-byte base64 Worker secret with a private backup. Never regenerate during redeploy. Runtime refresh is cached for five seconds; test-before-activation and version checks prevent stale overwrites. Reply providers are OpenAI/Gemini at fixed hosts; audio is OpenAI. Provider status never returns credentials. `OPENAI_API_KEY` remains the initial/fallback secret when no corresponding configuration exists. Malformed/decryption-failed saved configurations fail closed. No automatic cross-provider retry occurs. A model/key availability test for audio does not prove ASR accuracy.
+
+Membership, invitations, requests, encrypted candidates/configuration and metrics have no public Firestore read/write grants. Public Pages exposes only explicit download/site paths; its Worker is not a private API proxy. Downloads count link GET requests separately from first-launch reports. Retention uses exact UTC days after new admission, excludes admin/migrated accounts and incomplete observation days, and is suppressed when capped.
+
+69 Worker tests pass, including invitation races/idempotency/re-approval, provider crypto/activation/rollback, Gemini streaming, metrics bounds and existing voice/chat regressions. See the repository release notes for CI/client and live service results.
+
 # Maalish reply service — OpenAI migration
 
 The active Android client calls `/chat` on the Cloudflare Worker. Firebase still handles authentication/data/notifications; OpenAI now generates replies. The older `backend/` service is not on this active route.

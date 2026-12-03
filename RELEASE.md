@@ -1,3 +1,16 @@
+# V14 package — 3 December 2026
+
+Version **0.14.0+15** updates V13 with unchanged `com.increase.maalish` identity and permanent certificate. Install over V13 without clearing data. Public download: https://maalish.pages.dev/download/android . APK SHA-256: `9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7` (58,438,863 bytes). The published client artifact was built from source `c867b55123763b839babbef14ea84c2d40d96d17`; subsequent changes are Worker/dashboard/release documentation.
+
+- Chat input microphone sends once when released, supports upward lock and recoverable interruption; no duplicate Home voice button or user-facing reply timers.
+- One-time startup terms, microphone permission, optional notifications and independently optional crash reports; reversible choices inside Profile settings.
+- Nine original cartoon avatars, account persistence and explicit story sharing without conversation text or email.
+- Google-only admission, protected existing-account migration, dashboard open/invite/waitlist modes, optional cap/time, balances and revocable bounded codes; requests approved in-app with no automatic outgoing emails. Initial mode remains open, no cap/end date, default allowance 3. Existing Google accounts prepared before enforcement; no old user data wiped.
+- Dashboard provider/model/key test, activation and rollback, fixed trusted hosts and AES-GCM encrypted credentials. `MAALISH_CONFIG_KEK` is a durable Worker secret, backed up privately and in a GitHub encrypted secret; **never rotate or regenerate it while stored credentials depend on it**. Public/mobile assets contain no server credential. Current active replies remain OpenAI.
+- Download requests, reported first launches, foreground sessions/time, distinct active/returning accounts and matured exact UTC D1/D7 admission cohorts. Migrated/admin accounts excluded from new-account retention. New metrics begin at rollout. More than 20,000 activity/member rows suppress retention and show a capped-data notice.
+
+Validation: signed CI build and **19 Flutter tests**, **69 Worker tests**, Firestore rule compilation/deployment; live audio upload/internal ASR/private playback/idempotency/deletion and immutable transcript rules. Synthetic first visible reply: 1.330/1.965 seconds, completed 2.525/2.860 seconds; ASR 1.924 seconds. These are service measurements, not guarantees for all phones/networks. Full public APK hash and a range crossing a storage chunk boundary match; old V12/V13 immutable downloads preserved. Local browser checks cover registration/issue forms, provider-test activation invalidation and usage cards with synthetic data, no console errors. Physical microphone gestures, native permission prompts, Google login and Android story share remain phone acceptance checks. This is a pre-publication APK, not a Play Store release.
+
 # V13 package — 3 December 2026
 
 Home drafts now start the chat once, selected Home mood bypasses the repeated prompt, and microphone messages stay playable voice bubbles with hold/release, upward lock, cancel and preview/send. Private audio and internal ASR transcripts are owner scoped; deletion fences prevent resurrection. Replies stream visible text before structured metadata and only completed responses enter history.

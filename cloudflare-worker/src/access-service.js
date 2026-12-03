@@ -100,10 +100,13 @@ export class AccessService {
   }
   async decideRequest(uid,decision,adminUid){
     if(!validUid(uid)||!['approve','decline'].includes(decision))throw new AccessError('invalid_request',400);
+    await this.guard(uid);
     const path='invitationRequests/'+uid,doc=await this.store.get(path);if(!doc.data)throw new AccessError('not_found',404);
     let code=doc.data.code||'';
-    if(decision==='approve'&&!code){const issued=await this.issue(adminUid,{requestId:'approval-'+(await codeHash(uid)).slice(0,24),targetUid:uid,maxUses:1},true);code=issued.code;}
-    return this.retry(async()=>{const current=await this.store.get(path);
-      await this.store.commit([update(path,current,{...current.data,status:decision==='approve'?'approved':'declined',code:decision==='approve'?code:'',reviewer:adminUid,updatedAt:this.now()})]);return {ok:true,code:decision==='approve'?code:''};});
+    if(decision==='approve'&&!code){const issued=await this.issue(adminUid,{requestId:'approval-'+(await codeHash(uid+'|'+doc.version)).slice(0,24),targetUid:uid,maxUses:1},true);code=issued.code;}
+    if(decision==='decline'&&code)await this.revoke(await codeHash(code));
+    return this.retry(async()=>{const guard=await this.guard(uid),current=await this.store.get(path);
+      if(!current.data)throw new AccessError('not_found',404);
+      await this.store.commit([guard,update(path,current,{...current.data,status:decision==='approve'?'approved':'declined',code:decision==='approve'?code:'',reviewer:adminUid,updatedAt:this.now()})]);return {ok:true,code:decision==='approve'?code:''};});
   }
 }

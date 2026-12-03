@@ -4,7 +4,7 @@ export class AccessStore {
   async get(path){const doc=await googleRequest(this.env,this.url+'/'+path);return {data:doc?(doc.fields?.dataJson?.stringValue?JSON.parse(doc.fields.dataJson.stringValue):unpack(doc)):null,version:doc?.updateTime??null};}
   fields(data){
     const fields={dataJson:{stringValue:JSON.stringify(data)}};
-    for(const key of ['ownerId','uid','status','createdAt','updatedAt','active','enforce','day','admin','action','target','at']){
+    for(const key of ['ownerId','uid','targetUid','status','createdAt','updatedAt','active','enforce','day','admin','action','target','at']){
       const value=data[key];if(value===undefined)continue;
       fields[key]=typeof value==='boolean'?{booleanValue:value}:typeof value==='number'?{integerValue:String(value)}:{stringValue:value};
     }

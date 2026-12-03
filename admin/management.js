@@ -1,4 +1,4 @@
-let ctx,access,providers,issueNonce;
+let ctx,access,providers,issueNonce,issueBody;
 const cursors={codesCursor:'',requestsCursor:'',membersCursor:''},candidates={reply:null,transcription:null},busy=new Set();
 const modeLabels={open:'مفتوح بجوجل',invite:'بالدعوات',closed:'مغلق للطلبات الجديدة'};
 export function initializeManagement(context){
@@ -17,14 +17,15 @@ export function initializeManagement(context){
     busy.add('issue');$('issueInviteForm').querySelector('button').disabled=true;
     try{
       issueNonce??=crypto.randomUUID();
-      const result=await api('access/issue',{requestId:issueNonce,maxUses:Number($('inviteMaxUses').value),expiresAt:Date.now()+Number($('inviteDays').value)*86400000,targetUid:$('inviteTargetUid').value.trim()});
-      issueNonce=null;$('issuedInvite').hidden=false;$('issuedInvite').replaceChildren();
+      issueBody??={requestId:issueNonce,maxUses:Number($('inviteMaxUses').value),expiresAt:Date.now()+Number($('inviteDays').value)*86400000,targetUid:$('inviteTargetUid').value.trim()};
+      const result=await api('access/issue',issueBody);
+      issueNonce=null;issueBody=null;$('issuedInvite').hidden=false;$('issuedInvite').replaceChildren();
       const code=document.createElement('strong');code.textContent=result.code;code.dir='ltr';
       const copy=document.createElement('button');copy.className='secondary';copy.textContent='نسخ الدعوة';copy.onclick=()=>action(()=>navigator.clipboard.writeText(inviteText(result.code)));
       $('issuedInvite').append(code,document.createTextNode(' '),copy);await refreshAccess();
     }finally{busy.delete('issue');$('issueInviteForm').querySelector('button').disabled=false;}
   });};
-  $('issueInviteForm').oninput=()=>{if(!busy.has('issue'))issueNonce=null;};
+  $('issueInviteForm').oninput=()=>{if(!busy.has('issue')){issueNonce=null;issueBody=null;}};
   $('allowanceForm').onsubmit=event=>{event.preventDefault();action(async()=>{
     const uid=$('allowanceUid').value.trim();if($('allowanceRevoke').checked&&!confirm('إلغاء الأكواد الصادرة من الحساب ده؟ الأشخاص المقبولون يفضلوا داخلين.'))return;
     await api('access/allowance',{uid,remaining:Number($('allowanceValue').value),revokeIssued:$('allowanceRevoke').checked});await refreshAccess();

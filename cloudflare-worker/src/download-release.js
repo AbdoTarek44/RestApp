@@ -1,4 +1,33 @@
 export const RELEASE = {
+  "version": "0.14.0",
+  "build": 15,
+  "label": "V14",
+  "filename": "Maalish-v14.apk",
+  "size": 58438863,
+  "sha256": "9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7",
+  "minSdk": 24,
+  "releaseDate": "2026-12-03",
+  "chunks": [
+    {
+      "key": "releases/9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7/part-0",
+      "size": 16777216
+    },
+    {
+      "key": "releases/9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7/part-1",
+      "size": 16777216
+    },
+    {
+      "key": "releases/9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7/part-2",
+      "size": 16777216
+    },
+    {
+      "key": "releases/9d81aec3b3cdc7311635be2579e97d881d67620687020c700cd19cb0236a1aa7/part-3",
+      "size": 8107215
+    }
+  ]
+};
+export const RELEASES = [RELEASE,
+{
   "version": "0.13.0",
   "build": 14,
   "label": "V13",
@@ -25,8 +54,7 @@ export const RELEASE = {
       "size": 7285309
     }
   ]
-};
-export const RELEASES = [RELEASE,
+},
 {
   "version": "0.12.0",
   "build": 13,

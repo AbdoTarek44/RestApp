@@ -8,3 +8,6 @@ button.addEventListener('click',async()=>{
   else{status.textContent='رابط الصفحة: '+url;}
  }catch(error){if(error.name!=='AbortError')status.textContent='تقدر تشارك الرابط من شريط العنوان في المتصفح.';}
 });
+
+const invite=new URLSearchParams(location.search).get("invite");
+if(/^[A-Z2-9]{12}$/.test(invite||"")){const info=document.getElementById("invite-code");info.hidden=false;info.textContent="كود دعوتك: "+invite+" — احتفظ بيه وأدخله بعد تسجيل الدخول بجوجل.";}

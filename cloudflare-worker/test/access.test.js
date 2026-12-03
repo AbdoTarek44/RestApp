@@ -76,3 +76,13 @@ test('configuration rejects unsafe or ambiguous limits',()=>{
   assert.throws(()=>validateAccessConfig({...settings,maxMembers:1.5}));
   assert.throws(()=>validateAccessConfig({...settings,privileged:true}));
 });
+
+test('explicit approval admits from a closed waitlist; re-approval replaces a revoked code',async()=>{
+  const {service}=setup({mode:'closed'});
+  await service.request(user('one'),'synthetic');
+  const first=await service.decideRequest('one','approve','admin');
+  await service.decideRequest('one','decline','admin');
+  const second=await service.decideRequest('one','approve','admin');
+  assert.notEqual(second.code,first.code);
+  assert.equal((await service.admit(user('one'))).allowed,true);
+});
