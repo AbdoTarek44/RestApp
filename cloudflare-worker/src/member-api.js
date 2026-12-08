@@ -6,6 +6,8 @@ import {UsageService} from './usage.js';
 import {AccessService} from './access-service.js';
 import {readBody} from './access-api.js';
 import {retention} from './retention.js';
+import {CHARACTERS} from './character-catalog.js';
+import {selectRewardAvatar} from './reward-api.js';
 export const AVATAR_IDS=['youssef','adam','omar','salma','nour','laila','lolo','bebo','zizo'];
 const respond=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 export async function handleMember(request,env){
@@ -37,6 +39,7 @@ export async function handleMember(request,env){
     if(!body||typeof body!=='object'||Array.isArray(body))throw new AccessError('invalid_request',400);
     if(url.pathname==='/metrics/usage')return respond(await new UsageService(store).record(user.sub,body));
     if(url.pathname==='/profile/avatar'){
+      if(Object.keys(body).length===1&&CHARACTERS.some(c=>c.id===body.avatarId))return respond(await selectRewardAvatar(env,user.sub,body.avatarId));
       if(Object.keys(body).length!==1||!AVATAR_IDS.includes(body.avatarId))return respond({error:'اختار شخصية من القائمة.'},400);
       const guard=await new AccessService(store).guard(user.sub),doc=await store.get(path),config=await store.get('admissionConfig/current'),member=await store.get('memberships/'+user.sub);
       if(config.data?.enforce&&member.data?.active!==true)return respond({error:'Admission required'},403);

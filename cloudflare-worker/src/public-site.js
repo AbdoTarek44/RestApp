@@ -2,6 +2,7 @@ import {landingHtml,landingCss,landingJs,PUBLIC_ASSETS} from './landing-assets.j
 import {RELEASE,RELEASES} from './download-release.js';
 import {AccessStore} from './access-store.js';
 import {UsageService} from './usage.js';
+import {CHARACTERS} from './character-catalog.js';
 const baseHeaders={'x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','x-frame-options':'DENY'};
 const csp="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 const immutablePath='/download/'+RELEASE.filename.toLowerCase();
@@ -13,6 +14,13 @@ function staticResponse(request,body,type,cache='public, max-age=300'){
 }
 export async function handlePublicSite(request,env,ctx){
  const path=new URL(request.url).pathname;
+ const art=new Map(CHARACTERS.map(c=>['/assets/characters/'+c.id+'.png',c.id]));
+ art.set('/assets/maalish-mascot.png','mascot');art.set('/assets/maalish-icon-v15.png','icon');
+ if(art.has(path)){
+  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{allow:'GET, HEAD'}});
+  const bytes=await env.MAALISH_DOWNLOADS?.get('art/v15/'+art.get(path)+'.png','arrayBuffer');
+  return bytes?new Response(request.method==='HEAD'?null:bytes,{headers:{...baseHeaders,'content-type':'image/png','cache-control':'public,max-age=86400,immutable'}}):new Response('Not found',{status:404});
+ }
  const known=['/','/site.css','/site.js','/download/android','/download/sha256','/api/release'].includes(path)||releasesByPath.has(path)||Object.hasOwn(PUBLIC_ASSETS,path);
  if(!known)return null;
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{...baseHeaders,allow:'GET, HEAD'}});

@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 root=Path(__file__).resolve().parents[1]
 config=json.loads((root/'config/firebase.admin.web.json').read_text(encoding='utf-8'))
-assets={'adminHtml':'index.html','adminApp':'app.js','adminManagement':'management.js','privacyHtml':'privacy.html','deletionHtml':'delete-account.html'}
+assets={'adminHtml':'index.html','adminApp':'app.js','adminManagement':'management.js','adminRewards':'rewards.js','privacyHtml':'privacy.html','deletionHtml':'delete-account.html'}
 lines=[]
 for name,path in assets.items():
     value=(root/'admin'/path).read_text(encoding='utf-8')

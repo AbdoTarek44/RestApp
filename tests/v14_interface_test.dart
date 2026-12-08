@@ -65,7 +65,7 @@ void main() {
   testWidgets(
     'original avatar catalog renders without overflow and exports a review sheet',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(620, 650));
+      await tester.binding.setSurfaceSize(const Size(620, 1700));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final boundary = GlobalKey();
       await tester.pumpWidget(
@@ -78,7 +78,7 @@ void main() {
                   color: const Color(0xFFFFF7EA),
                   child: SizedBox(
                     width: 600,
-                    height: 620,
+                    height: 1660,
                     child: Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 8,
@@ -111,7 +111,7 @@ void main() {
         avatarChoices.map((avatar) => avatar.id).toSet().length,
         avatarChoices.length,
       );
-      expect(find.byType(AvatarFace), findsNWidgets(9));
+      expect(find.byType(AvatarFace), findsNWidgets(24));
       await tester.runAsync(() async {
         final image =
             await (boundary.currentContext!.findRenderObject()
@@ -121,9 +121,10 @@ void main() {
         image.dispose();
         final folder = Directory('build/test-artifacts');
         folder.createSync(recursive: true);
-        File('${folder.path}/avatars-v14.png')
+        File('${folder.path}/avatars-v15.png')
             .writeAsBytesSync(data!.buffer.asUint8List());
       });
     },
   );
 }
+

@@ -141,10 +141,10 @@ test('admin access requires verified Google identity, allowlist and recent live 
     assert.equal((await request(adminClaims,'/api/admin/settings',{...settings,temperature:9})).status,400);
     const overview=await request(adminClaims,'/api/admin/overview');assert.equal(overview.status,200);
     assert.equal((await overview.json()).totalMessages,6);
-    for(const path of ['/api/admin/access','/api/admin/providers','/api/admin/usage?from=2026-12-01&to=2026-12-03']){
+    for(const path of ['/api/admin/access','/api/admin/providers','/api/admin/rewards','/api/admin/usage?from=2026-12-01&to=2026-12-03']){
       assert.equal((await request({...adminClaims,email:'outsider@example.com'},path)).status,path.startsWith('/api/admin/usage')?401:403);
     }
-    for(const path of ['/api/admin/access/issue','/api/admin/providers/test']){
+    for(const path of ['/api/admin/access/issue','/api/admin/providers/test','/api/admin/rewards/rules','/api/admin/rewards/grant']){
       assert.equal((await request(adminClaims,path,{requestId:'synthetic-test-001'},'https://evil.example')).status,403);
     }
     const providerStatus=await request(adminClaims,'/api/admin/providers');assert.equal(providerStatus.status,200);
