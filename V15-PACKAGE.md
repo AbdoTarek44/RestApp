@@ -9,3 +9,7 @@ Defaults: completed conversations 1/3/7/15/30; resumed old conversations on 1/3 
 API: GET /rewards returns catalog/rules/progress/earned/selection. POST /rewards/event {conversationId,phase:open|activity|finish}; metadata verification on server. POST /profile/avatar still supports V14 legacy IDs; V15 selected IDs must be starter/earned. Admin GET /api/admin/rewards supplies bounded aggregate counts/rules and paginated member progress without conversations. POST rules {revision,rules}, grant {uid,avatarId}; recent allowlisted Google + live state + same Origin, strict bounded input and audit. Rules limited to known reward IDs/metrics and threshold1..1000; optional enabled controls future earnings only. Disabling a cosmetic reward cannot invalidate existing ownership.
 
 Keep V14 compatible during rollout. Server-only reward documents remain default-denied by existing Firestore rules. No new provider credentials, notifications or emails sent, no erasure of old data. Build signed 0.15.0+16, verify identity/cert/Firebase/assets/public hash and range, retain V12–V14 downloads. No Play publication or PR merge.
+
+## Verification
+
+See RELEASE.md for exact artifact/source hash and validation. Collection celebration is shown while reviewing newly earned characters; sharing is an image through the system share sheet. Physical phone acceptance remains separate.

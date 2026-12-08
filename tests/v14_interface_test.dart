@@ -106,6 +106,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        for (final avatar in avatarChoices) {
+          await precacheImage(ResizeImage(AssetImage('assets/characters/${avatar.id}.png'),width:465),boundary.currentContext!);
+        }
+      });
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
         avatarChoices.map((avatar) => avatar.id).toSet().length,

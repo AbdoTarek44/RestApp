@@ -1,3 +1,9 @@
+# V15 character/reward service
+
+See V15-PACKAGE.md and RELEASE.md at the repository root. `rewards.js` owns server-side entitlement/counters and CAS guards; `reward-api.js` verifies conversation role counts through Firestore aggregations without fetching text. Client-provided counters/unlock claims are not accepted. Starter IDs are always selectable; earned ownership is permanent across rule changes. `/profile/avatar` accepts legacy V14 choices for compatibility and validates V15 reward ownership. New APIs are authenticated; admin mutations also require live recent allowlisted Google auth and same Origin.
+
+Artwork is immutable under existing downloads KV `art/v15/{knownId}.png`, served through an explicit catalog allowlist; it contains no user information. Client artwork is bundled. Public Pages still does not proxy private/reward/admin endpoints. Reward state and per-conversation baselines are server-only and removed on account erasure; aggregate unlock totals remain. No new secrets or broadened Firestore rules.
+
 # V14 service management
 
 `access-*` implements verified-Google admission, quotas, random targeted/expiring codes and waitlist requests. Server-only membership/config documents gate owner rules and private APIs. `member-api` / `usage` collect bounded foreground measurements and private avatar preferences; the admin gets aggregates only. Existing admin authorization still requires a recent verified allowlisted Google session and a live enabled account. Writes additionally require same Origin.

@@ -1,4 +1,41 @@
 export const RELEASE = {
+  "version": "0.15.0",
+  "build": 16,
+  "label": "V15",
+  "filename": "Maalish-v15.apk",
+  "size": 88759491,
+  "sha256": "dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697",
+  "minSdk": 24,
+  "releaseDate": "2026-12-08",
+  "chunks": [
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-0",
+      "size": 16777216
+    },
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-1",
+      "size": 16777216
+    },
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-2",
+      "size": 16777216
+    },
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-3",
+      "size": 16777216
+    },
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-4",
+      "size": 16777216
+    },
+    {
+      "key": "releases/dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697/part-5",
+      "size": 4873411
+    }
+  ]
+};
+export const RELEASES = [RELEASE,
+{
   "version": "0.14.0",
   "build": 15,
   "label": "V14",
@@ -25,8 +62,7 @@ export const RELEASE = {
       "size": 8107215
     }
   ]
-};
-export const RELEASES = [RELEASE,
+},
 {
   "version": "0.13.0",
   "build": 14,
