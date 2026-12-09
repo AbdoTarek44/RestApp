@@ -1,5 +1,55 @@
 // Application-owned interface copy only. Never apply to conversation content.
 const englishLabels = <String, String>{
+  "الشخصية لسه مقفولة.": "This character is still locked.",
+  "الاتصال مش متاح دلوقتي. جرّب تاني.":
+      "The connection is unavailable right now. Please try again.",
+  "تعذّر تنفيذ الطلب.": "Could not complete this request.",
+  "الحساب اتغير. افتح الصفحة من جديد.":
+      "The account changed. Open this page again.",
+  "سجّل الدخول عشان تكمل.": "Sign in to continue.",
+  "أنا سامعك. كمل.": "I'm listening. Keep going.",
+  "تجهيز عرض الرد": "Preparing the reply",
+  "الاتصال انقطع قبل اكتمال الرد. جرّب تاني.":
+      "The connection ended before the reply finished. Please try again.",
+  "تعذّر إكمال الرد. رسالتك محفوظة؛ جرّب تاني.":
+      "Could not finish the reply. Your message is saved; please try again.",
+  "معلش بيرد عليك": "Maalish is replying",
+  "خدمة الرد مش متاحة دلوقتي. جرّب تاني بعد شوية.":
+      "Replies are unavailable right now. Please try again shortly.",
+  "طلبات كتير في وقت قصير. استنى شوية وجرّب تاني.":
+      "Too many requests. Wait a little and try again.",
+  "جلسة الدخول محتاجة تتجدد. جرّب تاني أو سجل الدخول من جديد.":
+      "Your sign-in needs refreshing. Try again or sign in again.",
+  "بنستنى رد معلش": "Waiting for Maalish",
+  "بنتأكد من الدخول": "Checking sign-in",
+  "الاتصال بالخدمة غير متاح في النسخة دي.":
+      "The service is unavailable in this version.",
+  "اكتب رسالة الأول.": "Write a message first.",
+  "مقدرناش نستلم الرد. راجع الاتصال وجرّب تاني.":
+      "Could not receive a reply. Check your connection and try again.",
+  "الرد اتأخر. رسالتك موجودة؛ جرّب تاني من زر إعادة المحاولة.":
+      "The reply took too long. Your message is saved; use Retry to try again.",
+  "الاتصال اتأخر أو تعذّر": "The connection was slow or unavailable",
+  "تم استلام الرد": "Reply received",
+  "تجهيز الرسالة": "Preparing your message",
+  "تقدر تكمّل ضبط الإشعارات من «أنا ومعلش».":
+      "You can finish notification setup from Me & Maalish.",
+  "اسمح بالإشعارات": "Allow notifications",
+  "مش دلوقتي": "Not now",
+  "اسمح بإشعارات معلش عشان توصلك رسالة عامة، مرة يوميًا بالكتير قريب من وقت فضفضتك المعتاد بالليل، ورسائل الإدارة في أي وقت. بنستخدم ساعة الاستخدام فقط لتوقيت التذكير، من غير محتوى كلامك. تقدر توقفها من الإعدادات.": "Allow Maalish notifications for a general reminder, at most once daily near your usual evening chat time, and team messages at any time. Only the hour of use is used for timing, without chat content. You can turn them off in Settings.",
+  "نطمن عليك من وقت للتاني؟": "Can we check in from time to time?",
+  "تعذّر تسجيل الجهاز للإشعارات.":
+      "Could not register this device for notifications.",
+  "اسمح بالإشعارات من إعدادات الجهاز عشان تقدر تستقبلها.":
+      "Allow notifications in device settings to receive them.",
+  "سجّل الدخول الأول.": "Sign in first.",
+  "تسجيل الإشعارات لسه ما اكتملش. جرّب تاني مع اتصال بالإنترنت.": "Notification registration is incomplete. Try again with an internet connection.",
+  "موافق وأكمل": "Agree and continue",
+  "أرجع": "Go back",
+  "اقرأ سياسة الخصوصية كاملة": "Read the full privacy policy",
+  "تقدر تتخطّى اختيار الشعور، وتحذف حسابك وبياناته من «أنا ومعلش». الموافقة دي تخص بيانات الخدمة، والإشعارات وتقارير الأعطال ليهم اختيارات مستقلة.": "You can skip choosing a feeling and delete your account and data from Me & Maalish. This consent covers service data; notifications and crash reports have separate choices.",
+  "ضمن تشغيل الخدمة، بنسجّل تصنيفات عامة للموضوع وشعورك لو اخترته قبل وبعد الفضفضة، عشان نفهم الاحتياجات ونقيّم تجربة التطبيق. السجلات مرتبطة بمعرّف حسابك للحذف وعدّ المستخدمين؛ الإدارة بتشوف أرقامًا مجمّعة من غير نصوص الرسائل أو عناوين الفضفضات. ده تصنيف تلقائي ممكن يخطئ، ومش تقييمًا طبيًا.": "To operate the service, we record broad topic categories and the feelings you optionally choose before and after a chat. This helps us understand needs and evaluate the experience. Records use your account ID for deletion and user counts. Admins see aggregate numbers without message text or chat titles. Automatic categories can be inaccurate and are not a medical assessment.",
+  "معلش تطبيق تابع لشركة Increase. رسائلك بتتعالج عبر خدمات ذكاء اصطناعي خارجية لتوليد الرد، وبتتحفظ في حسابك عشان تقدر ترجع وتكمّل.": "Maalish is an Increase app. Your messages are processed by external AI services to generate replies and saved in your account so you can return and continue.",
   'موقف عبثي': 'An absurd moment',
   'التسجيل مقفول': 'Recording locked',
   'اسحب لفوق للقفل': 'Slide up to lock',

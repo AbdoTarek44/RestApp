@@ -420,8 +420,10 @@ class _StoryDialogState extends State<_StoryDialog> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
-          text:
-              'معلش — مكانك الخاص للكلام براحتك 🤍\nhttps://maalish.pages.dev/',
+          text: tr(
+            context,
+            'معلش — مكانك الخاص للكلام براحتك 🤍\nhttps://maalish.pages.dev/',
+          ),
         ),
       );
     } catch (_) {
