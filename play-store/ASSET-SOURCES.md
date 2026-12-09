@@ -1,0 +1,1 @@
+Approved Maalish/Increase artwork is in ../branding/. Noto Sans Arabic font and OFL: https://github.com/google/fonts/tree/main/ofl/notosansarabic . Noto Color Emoji font and OFL: https://github.com/googlefonts/noto-emoji/tree/main/2D/fonts . Capture-only fonts do not add new app SDKs or device permissions.

@@ -1,0 +1,314 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:record/record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/voice_service.dart';
+import '../services/conversation_service.dart';
+import 'voice_bubble.dart';
+
+// Releasing while permission or native start is pending must never leave a
+// hidden microphone running. The pointer state is checked after every await.
+class VoiceComposer extends StatefulWidget {
+  final bool enabled, initiallyVisible;
+  final Future<bool> Function() authorize;
+  final Future<void> Function(String id, String path, int duration) onSend;
+  final ValueChanged<bool> onRecording;
+  const VoiceComposer({
+    super.key,
+    required this.enabled,
+    required this.authorize,
+    required this.onSend,
+    required this.onRecording,
+    this.initiallyVisible = false,
+  });
+  @override
+  State<VoiceComposer> createState() => _VoiceComposerState();
+}
+
+class _VoiceComposerState extends State<VoiceComposer>
+    with WidgetsBindingObserver {
+  final recorder = AudioRecorder();
+  final voice = VoiceService();
+  bool held = false,
+      starting = false,
+      recording = false,
+      locked = false,
+      stopping = false,
+      sending = false;
+  Offset? origin;
+  String? id, path, error;
+  int duration = 0;
+  Timer? timer;
+  Stopwatch clock = Stopwatch();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      held = false;
+      if (recording) unawaited(stop());
+    }
+  }
+
+  Future<bool> consent() async {
+    final prefs = await SharedPreferences.getInstance(),
+        key = '${voice.uid}:voice_disclosure_v13';
+    if (prefs.getBool(key) == true) return true;
+    if (!mounted) return false;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('الرسائل الصوتية'),
+        content: const Text(
+          'هنستخدم الميكروفون لما تبدأ التسجيل. الفويس بيتحفظ في حسابك، وبيتبعث لخدمة ذكاء اصطناعي لفهمه والرد عليه. تفريغ الصوت بيُحفظ داخليًا ضمن المحادثة، لكن اللي هيظهر لك رسالة صوتية. حذف الفضفضة أو الحساب بيحذف تسجيلاتها كمان.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('موافق'),
+          ),
+        ],
+      ),
+    );
+    if (accepted == true) await prefs.setBool(key, true);
+    return accepted == true;
+  }
+
+  Future<void> start() async {
+    if (!widget.enabled || starting || recording || path != null || sending)
+      return;
+    starting = true;
+    error = null;
+    try {
+      if (!await widget.authorize() || !mounted || !voice.current) return;
+      if (!await consent() || !mounted || !voice.current) return;
+      if (!await recorder.hasPermission())
+        throw StateError('اسمح بالميكروفون من إعدادات التطبيق عشان تسجّل.');
+      // System dialogs consumed the original press: ask for a fresh hold.
+      if (!held || !mounted) return;
+      id = ConversationService().newId();
+      final destination = await voice.path(id!);
+      if (!held || !mounted) return;
+      await recorder.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          sampleRate: 16000,
+          bitRate: 48000,
+          numChannels: 1,
+        ),
+        path: destination,
+      );
+      if (!held || !mounted || !voice.current) {
+        await recorder.cancel();
+        return;
+      }
+      clock = Stopwatch()..start();
+      recording = true;
+      widget.onRecording(true);
+      timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+        if (!mounted) return;
+        setState(() => duration = clock.elapsedMilliseconds);
+        if (duration >= 90000) unawaited(stop());
+      });
+    } catch (_) {
+      if (mounted)
+        error = 'تعذّر بدء التسجيل. اتأكد من إذن الميكروفون وجرّب تاني.';
+    } finally {
+      starting = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> stop({bool discard = false}) async {
+    held = false;
+    if (stopping || !recording) return;
+    stopping = true;
+    timer?.cancel();
+    clock.stop();
+    duration = clock.elapsedMilliseconds.clamp(0, 90000);
+    try {
+      final result = await recorder.stop();
+      recording = false;
+      locked = false;
+      if (mounted) widget.onRecording(false);
+      if (result == null ||
+          discard ||
+          duration < 500 ||
+          !voice.current ||
+          !mounted) {
+        if (result != null && await File(result).exists())
+          await File(result).delete();
+        path = null;
+        id = null;
+      } else {
+        path = result;
+      }
+    } catch (_) {
+      await recorder.cancel().catchError((_) {});
+      timer?.cancel();
+      if (mounted) widget.onRecording(false);
+      error = 'تعذّر إيقاف التسجيل؛ جرّب تسجيله من جديد.';
+      recording = false;
+    } finally {
+      stopping = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> discard() async {
+    if (id != null) await voice.remove(id!);
+    if (mounted)
+      setState(() {
+        path = null;
+        id = null;
+        error = null;
+        duration = 0;
+      });
+  }
+
+  Future<void> send() async {
+    if (path == null || id == null || sending) return;
+    setState(() => sending = true);
+    try {
+      await widget.onSend(id!, path!, duration);
+      if (mounted)
+        setState(() {
+          path = null;
+          id = null;
+          duration = 0;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() => error = 'التسجيل محفوظ هنا. جرّب الإرسال تاني.');
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    held = false;
+    timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    // record serializes platform calls, including a late start, before disposal.
+    unawaited(
+      (recording || starting ? recorder.cancel() : Future<void>.value())
+          .then((_) => recorder.dispose())
+          .catchError((_) {}),
+    );
+    if (path != null && id != null && !sending) unawaited(voice.remove(id!));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (path != null)
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          VoiceBubble(localPath: path, voiceId: id!, durationMs: duration),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                onPressed: sending ? null : discard,
+                child: const Text('إلغاء'),
+              ),
+              FilledButton.icon(
+                onPressed: sending ? null : send,
+                icon: const Icon(Icons.send),
+                label: Text(sending ? 'بحفظ…' : 'إرسال الفويس'),
+              ),
+            ],
+          ),
+          if (error != null) Text(error!),
+        ],
+      );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (recording)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(locked ? Icons.lock : Icons.mic, color: Colors.red),
+              Text(
+                ' ${(duration / 1000).floor()} ث · ${locked ? 'التسجيل مقفول' : 'اسحب لفوق للقفل'}',
+              ),
+              if (locked)
+                IconButton(
+                  onPressed: () => stop(),
+                  icon: const Icon(Icons.stop_circle),
+                  tooltip: 'إيقاف ومعاينة',
+                ),
+              TextButton(
+                onPressed: () => stop(discard: true),
+                child: const Text('إلغاء'),
+              ),
+            ],
+          ),
+        Listener(
+          onPointerDown: (event) {
+            if (starting || recording || !widget.enabled) return;
+            held = true;
+            origin = event.position;
+            unawaited(start());
+          },
+          onPointerMove: (event) {
+            if (!recording || !held || origin == null) return;
+            if (event.position.dy - origin!.dy < -65) {
+              setState(() => locked = true);
+            }
+            if (!locked && (event.position.dx - origin!.dx).abs() > 110)
+              unawaited(stop(discard: true));
+          },
+          onPointerUp: (_) {
+            held = false;
+            if (recording && !locked) unawaited(stop());
+          },
+          onPointerCancel: (_) {
+            held = false;
+            if (recording) unawaited(stop(discard: true));
+          },
+          child: Semantics(
+            label: 'اضغط باستمرار للتسجيل، اترك للمعاينة، اسحب لأعلى للقفل',
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              decoration: BoxDecoration(
+                color: recording
+                    ? Colors.red.shade100
+                    : Colors.blueGrey.shade50,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                starting
+                    ? 'بجهز الميكروفون…'
+                    : recording
+                    ? '🎙️ تسجيل…'
+                    : '🎙️ اضغط باستمرار للتسجيل',
+              ),
+            ),
+          ),
+        ),
+        if (widget.initiallyVisible && !recording)
+          const Text(
+            'اسحب لفوق أثناء التسجيل للقفل · الحد الأقصى دقيقة ونصف',
+            style: TextStyle(fontSize: 11),
+          ),
+        if (error != null)
+          Text(error!, style: const TextStyle(color: Colors.red)),
+      ],
+    );
+  }
+}
