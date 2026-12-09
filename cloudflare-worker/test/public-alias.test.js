@@ -28,8 +28,8 @@ test('Pages fails generically on upstream failures and rejects unexpected redire
  }finally{globalThis.fetch=old;}
 });
 
-test('Pages keeps V13-V16 immutable APK links available',async()=>{
+test('Pages keeps V13-V17 immutable APK links available',async()=>{
  const old=globalThis.fetch;globalThis.fetch=async()=>new Response(null,{status:200});
- try{for(const version of [13,14,15,16])assert.equal((await publicSite.fetch(request('/download/maalish-v'+version+'.apk'))).status,200);}
+ try{for(const version of [13,14,15,16,17])assert.equal((await publicSite.fetch(request('/download/maalish-v'+version+'.apk'))).status,200);}
  finally{globalThis.fetch=old;}
 });

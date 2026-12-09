@@ -1,0 +1,35 @@
+App name
+Maalish: A Space to Talk
+
+Short description
+Arabic-first AI chat for adults, with voice messages and saved conversations.
+
+Full description
+Some days, you just need a little space to talk.
+Maalish is an Arabic-first AI chat companion by Increase for adults aged 18 and over.
+
+Talk your way
+Type a message or record a voice message inside the chat. Hold to record and release to send, or slide up to lock recording.
+
+Come back and continue
+Your conversations are saved in your account, so you can return to an earlier chat and continue. Optional memory lets you review, edit or remove saved information.
+
+Make it yours
+Choose a fictional character and unlock additional characters through use. You can share a character story card without automatically including your private chat text.
+
+Arabic or English interface
+Choose your interface language at startup or change it in Settings. The core conversation experience is designed around Egyptian Arabic.
+
+Stay in control
+Notifications and crash reports are separate choices. Delete individual chats or your account and its data from inside the app. Sign in with Google. New registration may require an invitation depending on availability.
+
+Report a reply
+Report a reply without leaving the chat. Only the selected reply and your note are shared with the team after you agree; the rest of your conversation is not sent.
+
+Important limits
+Maalish uses AI and can make mistakes. It is not a doctor, therapist or medical device and does not provide diagnosis, treatment or a substitute for professional care. Consult a qualified professional for medical advice or decisions. The app and its reporting feature are not emergency services and do not provide immediate human monitoring. In immediate danger, contact local emergency services or a trusted person.
+
+Messages and recordings are processed by external AI services to generate replies and saved in your account. After in-app disclosure and consent, we collect usage information and broad topic categories. Learn about data use, your choices and deletion:
+https://maalish.pages.dev/privacy
+
+Support: increase.agency20@gmail.com

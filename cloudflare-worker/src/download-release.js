@@ -1,4 +1,41 @@
 export const RELEASE = {
+  "version": "0.17.0",
+  "build": 18,
+  "label": "V17",
+  "filename": "Maalish-v17.apk",
+  "size": 90104255,
+  "sha256": "f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf",
+  "minSdk": 24,
+  "releaseDate": "2026-12-09",
+  "chunks": [
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-0",
+      "size": 16777216
+    },
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-1",
+      "size": 16777216
+    },
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-2",
+      "size": 16777216
+    },
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-3",
+      "size": 16777216
+    },
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-4",
+      "size": 16777216
+    },
+    {
+      "key": "releases/f9017957c80e3d33c31e955f7c699e98178a7513616a452343f073c2b434bcaf/part-5",
+      "size": 6218175
+    }
+  ]
+};
+export const RELEASES = [RELEASE,
+{
   "version": "0.16.0",
   "build": 17,
   "label": "V16",
@@ -33,8 +70,7 @@ export const RELEASE = {
       "size": 6118907
     }
   ]
-};
-export const RELEASES = [RELEASE,
+},
 {
   "version": "0.15.0",
   "build": 16,

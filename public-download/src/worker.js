@@ -1,6 +1,6 @@
 const ORIGIN='https://maalish-ai.maalish-abdotarek44.workers.dev';
 const PUBLIC_ORIGIN='https://maalish.pages.dev';
-const ALLOWED=new Set(['/','/site.css','/site.js','/assets/maalish-icon.png','/assets/maalish-icon-v15.png','/assets/maalish-mascot.png','/assets/increase-logo.png','/privacy','/delete-account','/download/android','/download/maalish-v12.apk','/download/maalish-v13.apk','/download/maalish-v14.apk','/download/maalish-v15.apk','/download/maalish-v16.apk','/download/sha256','/api/release']);
+const ALLOWED=new Set(['/','/site.css','/site.js','/assets/maalish-icon.png','/assets/maalish-icon-v15.png','/assets/maalish-mascot.png','/assets/increase-logo.png','/privacy','/delete-account','/download/android','/download/maalish-v12.apk','/download/maalish-v13.apk','/download/maalish-v14.apk','/download/maalish-v15.apk','/download/maalish-v16.apk','/download/maalish-v17.apk','/download/sha256','/api/release']);
 const fail=(status,text)=>new Response(text,{status,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 export default {
  async fetch(request){

@@ -1,0 +1,12 @@
+data_type,collected,optional,purpose
+Name,yes,Google profile required; nickname optional,Account management
+Email,yes,no,Account management
+User IDs,yes,no,App functionality and analytics
+Other in-app messages,yes,core chat required,Chat and synchronization
+Voice recordings,yes,yes,Voice transcription and playback
+Health information,yes,wellness inference required; explicit mood optional,Wellness conversation and analytics
+App interactions,yes,no,Analytics and cosmetic progress
+Other user content,yes,chat summaries required; memory and reports optional,Memory and consented reports
+Crash logs,yes,yes,Diagnostics
+Performance data,yes,backend required; crash diagnostics optional,Reliability
+Device or other IDs,yes,usage required; FCM and crash optional,Usage and notifications
