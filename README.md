@@ -1,8 +1,10 @@
 # معلش — Maalish
 
-Flutter Android app for private Arabic conversations, voice messages, saved history and optional memory. Public download: https://maalish.pages.dev/ .
+Flutter Android app with selectable Arabic/English UI for private conversations, voice messages, saved history and optional memory. Public download: https://maalish.pages.dev/ .
 
 The repository includes the project source archive and a GitHub Actions workflow that generates the Android scaffold and builds a release APK.
+
+V16 (0.16.0+17) adds a saved Arabic/English interface choice at startup and in Profile > App settings > App language. Material UI and screen direction follow the locale; private conversation content, summaries, names and memories stay verbatim. The long reward-explanation footer is removed, while reward eligibility and earned ownership keep working. Install over V13–V15 using the same permanent signing identity. See [the V16 contract](V16-PACKAGE.md).
 
 V15 (0.15.0+16) updates V13/V14 with the same permanent `com.increase.maalish` signing identity. It adds the approved original mascot, 12 starter aliens, 12 permanent cosmetic rewards, branded story cards and admin reward controls. Google admission/invitations, configurable admin providers and foreground analytics remain available. Registration defaults to open; invite-only/waitlist/caps are admin controlled. Install directly over V13 without deleting its data. Older pre-V13 previews remain separate installs.
 

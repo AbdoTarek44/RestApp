@@ -9,6 +9,7 @@ import 'package:maalish_app/features/auth/setup_screen.dart';
 import 'package:maalish_app/features/profile/settings_screen.dart';
 import 'package:maalish_app/features/profile/profile_screen.dart';
 import 'package:maalish_app/services/insights_service.dart';
+import 'package:maalish_app/core/theme/app_theme.dart';
 
 void main() {
   setUp(() async {
@@ -29,6 +30,7 @@ void main() {
         await tester.pumpWidget(
           LanguageScope(
             child: MaterialApp(
+              theme: AppTheme.light,
               locale: const Locale('en'),
               supportedLocales: const [Locale('ar'), Locale('en')],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,

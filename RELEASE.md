@@ -1,3 +1,11 @@
+# V16 — Arabic and English interface — 9 December 2026
+
+Version **0.16.0+17**, unchanged permanent package and signing identity. Signed client source: a3b82821a13997458411c6eba8b242f1d535bb8b; successful GitHub build48333586708. APK **90,004,987 bytes**, SHA256 **c70df40935174b589f5daddace81fe7c0b3b20286db3be8a017b69927c70f32d**. First startup after upgrade asks for the interface language; it can be changed anytime in **Me & Maalish > App settings > App language**. Existing Google sign-in, chats, character ownership and preferences stay on the device/account. UI, Material controls and direction change; conversation text, names, saved memories and admin announcements do not get translated. English privacy/service dialogs and accessibility labels are included.
+
+The long explanation of how chats qualify for rewards is removed from the collection footer. Reward rules/progress and dashboard controls are unchanged. The public character promotion remains removed. No AI-provider, permission-consent, analytics, registration or notification-policy changes.
+
+Validation: **27 Flutter tests**, phone-sized English entry/profile/settings screens, live language switch, original private text, privacy disclosure, persistence/voice/image regressions; analyzer has no errors or warnings, existing style/deprecation infos only. **77 Worker tests** pass including immutable V13–V16 public alias paths. Successful signed APK verification and public full-file/range checks are recorded in delivery notes. Physical-device upgrade, OS dialogs and real share targets remain owner acceptance. No Play publication or PR merge.
+
 # V15 — mascot, characters and rewards — 8 December 2026
 
 Signed **0.15.0+16**, same permanent `com.increase.maalish` package/certificate as V13/V14. Install over V14 without clearing data. Public download https://maalish.pages.dev/download/android . Artifact built at e99be88e035ee1bdb2a05bb801c9bd01d8ee2714 (successful GitHub run48134309211). APK **88,759,491 bytes**, SHA-256 `dbfad350f833dd522d03084034921d80bf65ef81f2b740c0d865578182632697`.
