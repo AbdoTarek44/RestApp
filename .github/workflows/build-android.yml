@@ -37,17 +37,19 @@ jobs:
           node --check backend/server.js
           node --check cloudflare-worker/src/index.js
 
-      - name: Rebuild Maalish base and apply V15 release-candidate patches
+      - name: Rebuild Maalish base and apply V16 release-candidate patches
         run: |
           python scripts/reconstruct.py
           python - <<'PY'
           from pathlib import Path
           p = Path('app/pubspec.yaml')
-          s = p.read_text().replace('version: 0.2.0+2','version: 0.15.0+16')
+          s = p.read_text().replace('version: 0.2.0+2','version: 0.16.0+17')
           if 'firebase_core:' not in s:
               s = s.replace('  speech_to_text: ^7.0.0', '  speech_to_text: ^7.0.0\n  firebase_core: ^5.1.0\n  firebase_auth: ^7.0.1\n  google_sign_in: ^7.2.0\n  cloud_firestore: ^7.1.0\n  firebase_crashlytics: ^6.0.0\n  firebase_messaging: ^17.0.1\n  record: ^7.2.0\n  just_audio: ^0.10.6\n  path_provider: ^2.1.5\n  share_plus: ^13.3.1')
           if 'flutter_test:' not in s:
               s += '\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^6.0.0\n'
+          if '  flutter_localizations:' not in s:
+              s=s.replace('dependencies:\n','dependencies:\n  flutter_localizations:\n    sdk: flutter\n',1)
           p.write_text(s)
           PY
 
@@ -86,16 +88,16 @@ jobs:
       - name: Report actual APK signing certificate
         run: |
           apk_signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          "$apk_signer" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | tee Maalish-v15-signing.txt
+          "$apk_signer" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | tee Maalish-v16-signing.txt
 
       - name: Collect APK
-        run: cp app/build/app/outputs/flutter-apk/app-release.apk Maalish-v15-preview.apk
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk Maalish-v16-preview.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Maalish-v15-Preview-APK
+          name: Maalish-v16-Preview-APK
           path: |
-            Maalish-v15-preview.apk
-            Maalish-v15-signing.txt
+            Maalish-v16-preview.apk
+            Maalish-v16-signing.txt
           if-no-files-found: error

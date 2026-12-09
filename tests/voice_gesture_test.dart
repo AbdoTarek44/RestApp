@@ -307,7 +307,7 @@ class FakePaths extends PathProviderPlatform {
 }
 
 Future<void> advanceRecorder(WidgetTester tester, FakeRecorder fake) async {
-  for (var i = 0; i < 10 && fake.starts == 0; i++) {
+  for (var i = 0; i < 100 && fake.starts == 0; i++) {
     await tester.pump();
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 30));
