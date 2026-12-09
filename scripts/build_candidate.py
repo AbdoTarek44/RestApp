@@ -11,4 +11,5 @@ with tempfile.TemporaryDirectory(prefix='maalish-signing-') as directory:
     result=subprocess.check_output(['keytool','-list','-v','-keystore',str(keystore),'-storepass:env',
         'MAALISH_STORE_PASSWORD','-alias',signing['alias']],env=env,text=True)
     assert certificate['SHA256'].upper() in result.replace(':',''), 'Signing certificate mismatch'
-    subprocess.run(['flutter','build','apk','--release','--dart-define-from-file=../config/firebase.candidate.android.json'],env=env,check=True)
+    for kind in ['appbundle','apk']:
+        subprocess.run(['flutter','build',kind,'--release','--dart-define-from-file=../config/firebase.candidate.android.json'],env=env,check=True)

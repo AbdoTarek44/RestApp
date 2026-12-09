@@ -1,3 +1,4 @@
+import {handleContentReports,deleteContentReportData} from './content-report-api.js';
 import {handlePublicSite} from './public-site.js';
 import {replyStream} from './streaming.js';
 import {handleVoice} from './voice.js';
@@ -10,7 +11,7 @@ import {handleRewards,deleteRewardData} from './reward-api.js';
 import {runReminders,handleEngagement,adminEngagement,deleteEngagementData,setUserPushStatus} from './engagement.js';
 import { verifyFirebaseToken } from './auth.js';
 import { handleAdmin, appSettings, accountAllowed, trackRequest, deleteOwnAccount, requireAdmin } from './operations.js';
-import { adminHtml, adminApp, adminManagement, adminRewards, privacyHtml, deletionHtml } from './admin-assets.js';
+import { adminHtml, adminApp, adminManagement, adminRewards, adminReports, privacyHtml, deletionHtml } from './admin-assets.js';
 
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -86,6 +87,7 @@ export default {
     if (request.method === 'OPTIONS') return respond({ ok: true });
 
     const url = new URL(request.url);
+    if(url.pathname==='/content-reports'||url.pathname.startsWith('/api/admin/content-reports'))return handleContentReports(request,env);
     if(url.pathname==='/rewards'||url.pathname.startsWith('/rewards/')||url.pathname.startsWith('/api/admin/rewards'))return handleRewards(request,env);
     if(url.pathname==='/profile/avatar'||url.pathname==='/metrics/usage'||url.pathname==='/api/admin/usage')return handleMember(request,env);
     if(url.pathname.startsWith('/api/admin/providers'))return handleProviderAdmin(request,env);
@@ -96,16 +98,16 @@ export default {
         'content-type':'text/html; charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff',
         'content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}});
     }
-    if (url.pathname === '/account' && request.method === 'DELETE') return deleteOwnAccount(request,env,async(env,uid)=>{await deleteEngagementData(env,uid);await deleteRewardData(env,uid);await deleteAccessData(env,uid);});
+    if (url.pathname === '/account' && request.method === 'DELETE') return deleteOwnAccount(request,env,async(env,uid)=>{await deleteContentReportData(env,uid);await deleteEngagementData(env,uid);await deleteRewardData(env,uid);await deleteAccessData(env,uid);});
     if(url.pathname.startsWith('/push/') || url.pathname.startsWith('/insights/')) return handleEngagement(request,env);
     if(url.pathname.startsWith('/api/admin/notifications') || url.pathname==='/api/admin/insights') {
       let admin; try{admin=await requireAdmin(request,env);}catch{return respond({error:'الدخول للإدارة محتاج حساب مصرّح له وتسجيل دخول حديث.'},403);}
       return adminEngagement(request,env,admin);
     }
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request,env,setUserPushStatus);
-    if (['/admin','/admin/','/admin/app.js','/admin/management.js','/admin/rewards.js'].includes(url.pathname) && request.method === 'GET') {
+    if (['/admin','/admin/','/admin/app.js','/admin/management.js','/admin/rewards.js','/admin/reports.js'].includes(url.pathname) && request.method === 'GET') {
       const script = url.pathname.endsWith('.js');
-      return new Response(script ? (url.pathname.endsWith('/rewards.js')?adminRewards:url.pathname.endsWith('/management.js')?adminManagement:adminApp) : adminHtml, {headers:{
+      return new Response(script ? (url.pathname.endsWith('/reports.js')?adminReports:url.pathname.endsWith('/rewards.js')?adminRewards:url.pathname.endsWith('/management.js')?adminManagement:adminApp) : adminHtml, {headers:{
         'content-type': script ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8',
         'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer',
         'cross-origin-opener-policy':'same-origin-allow-popups',
